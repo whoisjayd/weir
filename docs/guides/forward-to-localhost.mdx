@@ -1,0 +1,52 @@
+---
+title: Forward webhooks to localhost
+description: Use the weir CLI to deliver live webhooks to a server on your own computer.
+---
+
+Cloudflare cannot reach your laptop, so replay from the dashboard will not work for `localhost`. The `weir` CLI runs on your machine. It watches an inbox and sends each new request to your local server.
+
+You need Node.js 22 or newer and a running Weir instance.
+
+<Steps>
+  <Step title="Sign in">
+    ```sh
+    weir login --url <YOUR_WORKER_URL>
+    ```
+
+    The CLI asks for your admin token and does not echo it. You can also pipe it in, so it never appears in your shell history:
+
+    ```sh
+    printf '%s' "<ADMIN_TOKEN>" | weir login --url <YOUR_WORKER_URL>
+    ```
+  </Step>
+  <Step title="Find your inbox id">
+    ```sh
+    weir inboxes
+    ```
+  </Step>
+  <Step title="Forward">
+    Start your local server, then:
+
+    ```sh
+    weir forward <INBOX_ID> --to http://localhost:3000/webhooks
+    ```
+
+    Every request that reaches the inbox is sent to that address with its original method, headers and body.
+  </Step>
+</Steps>
+
+## Keep the sub-path
+
+By default every request goes to the exact address you gave. With `--preserve-path`, the path after the inbox is added to it. A request to `<INBOX_URL>/stripe/events` is sent to `http://localhost:3000/webhooks/stripe/events`.
+
+```sh
+weir forward <INBOX_ID> --to http://localhost:3000/webhooks --preserve-path
+```
+
+## Watch without forwarding
+
+```sh
+weir tail <INBOX_ID>
+```
+
+See the [CLI reference](/reference/cli) for all commands, flags and exit codes.

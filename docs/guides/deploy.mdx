@@ -1,0 +1,68 @@
+---
+title: Deploy Weir to your Cloudflare account
+description: Deploy with the button, or deploy by hand from your own computer.
+---
+
+You can deploy with the button or from the command line. Both put Weir in your own Cloudflare account on the Free plan.
+
+<Tabs>
+  <Tab title="Deploy button">
+    <Steps>
+      <Step title="Press the button">
+        [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/whoisjayd/weir)
+
+        Sign in to Cloudflare and GitHub when asked.
+      </Step>
+      <Step title="Set the variables">
+        Cloudflare asks for `ADMIN_TOKEN`. It is required. `RETENTION_DAYS` and `MAX_EVENTS_PER_INBOX` are optional. See [Configuration](/reference/configuration).
+      </Step>
+      <Step title="Wait for the build">
+        Cloudflare builds the dashboard and deploys the Worker. When it finishes, open the Worker address.
+      </Step>
+    </Steps>
+
+    The button creates a separate copy of the repository in your GitHub account. It is not a fork. To get later changes, see [Update your copy](/guides/update-your-copy).
+
+    <Note>
+      Cloudflare builds non-production branches with a command that Weir does not support. In your Worker's build settings, turn off builds for non-production branches. See [Deploy contract](/explanation/deploy-contract).
+    </Note>
+  </Tab>
+  <Tab title="By hand">
+    You need Node.js 22 or newer.
+
+    <Steps>
+      <Step title="Get the code">
+        ```sh
+        git clone https://github.com/whoisjayd/weir.git
+        cd weir
+        npm ci
+        ```
+      </Step>
+      <Step title="Deploy first">
+        Sign in and deploy. The Worker will answer `setup_required` until you set the token.
+
+        ```sh
+        npx wrangler login
+        npm run build
+        npm run deploy
+        ```
+      </Step>
+      <Step title="Set the token as a secret">
+        Wrangler asks for the value. Paste your token.
+
+        ```sh
+        npx wrangler secret put ADMIN_TOKEN
+        ```
+      </Step>
+      <Step title="Open the Worker address">
+        Wrangler printed the address when it deployed. Sign in with the token.
+      </Step>
+    </Steps>
+
+    To set the optional variables, add them to the `vars` section of your copy of `wrangler.jsonc` and deploy again.
+  </Tab>
+</Tabs>
+
+To change a setting later, open your Worker in the Cloudflare dashboard, go to **Settings**, then **Variables and Secrets**, edit the value and deploy again.
+
+Check that it works with `curl <YOUR_WORKER_URL>/healthz`. A ready instance answers with `"setup": "ready"`.
