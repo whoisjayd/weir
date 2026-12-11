@@ -1,0 +1,39 @@
+---
+title: Limits
+description: Every limit in Weir and what happens when you reach it.
+---
+
+## Weir limits
+
+| Limit | Value | When you hit it |
+| --- | --- | --- |
+| Stored body size | 256 KB | Weir keeps the first 256 KB, discards the rest and marks the event truncated. |
+| Inboxes | 20 | Creating another gives `409 limit_reached`. |
+| Ingest rate | 120 requests per minute per inbox | `429 rate_limited` with `Retry-After`. The request is not stored. |
+| Replay rate | 10 per minute per inbox | `429 rate_limited` with `Retry-After`. |
+| Replay timeout | 10 seconds | The replay record shows a timeout error. |
+| Replay response snippet | 2 KB | The answer is cut off in the record. |
+| Custom response body | 4 KB | The change is rejected with `invalid_request`. |
+| Custom response status | 200 to 599 | The change is rejected with `invalid_request`. |
+| Inbox name | 80 characters | A longer name is truncated to 80 characters. |
+| Page size | 50 default, 200 maximum | Larger values are lowered to 200. |
+| WebSocket sign-in window | 5 seconds | The connection closes with code 4401. |
+| Retention | 1 to 30 days, default 7 | Older events are deleted by the daily cleanup. |
+| Events per inbox | 50 to 2000, default 500 | When an inbox goes past the cap, the oldest events are deleted as new ones arrive. Deletes happen in small batches, so an inbox can briefly hold up to 10% more than the cap. |
+
+## Cloudflare Free plan limits
+
+These come from Cloudflare, not Weir. Details are on [Free plan limits](/explanation/free-plan-limits).
+
+| Limit | Value |
+| --- | --- |
+| Worker requests | 100,000 per day |
+| CPU time | 10 ms per request |
+| Memory | 128 MB |
+| Subrequests | 50 per request |
+| Durable Object requests | 100,000 per day |
+| Durable Object rows read | 5 million per day |
+| Durable Object rows written | 100,000 per day |
+| Durable Object storage | 5 GB per account |
+
+When a daily limit is reached, requests fail until 00:00 UTC. Cloudflare does not bill you. Weir answers `503 quota` and the dashboard shows a banner with the reset time in your local time.

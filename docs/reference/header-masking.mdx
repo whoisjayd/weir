@@ -1,0 +1,38 @@
+---
+title: Header masking
+description: Which headers the dashboard hides until you reveal them.
+---
+
+Webhook senders often put secrets in headers. The dashboard hides the value of these headers until you choose **Reveal**. This keeps secrets out of screenshots and screen shares.
+
+<Frame>
+  <img src="/images/headers.png" alt="The Headers tab: authorization and stripe-signature show as dots, with a Reveal 2 sensitive values button." />
+</Frame>
+
+| Header |
+| --- |
+| `authorization` |
+| `proxy-authorization` |
+| `cookie` |
+| `set-cookie` |
+| `x-api-key` |
+| `api-key` |
+| `x-auth-token` |
+| `x-signature` |
+| `x-hub-signature` |
+| `x-hub-signature-256` |
+| `stripe-signature` |
+| `x-slack-signature` |
+| `x-shopify-hmac-sha256` |
+| `x-twilio-signature` |
+| `x-gitlab-token` |
+
+Names match without regard to case.
+
+## What masking does not do
+
+Masking is a display feature. Weir still stores the real value, and the API returns it to anyone with the admin token. Copy as cURL and download use the real values too. Treat stored events as sensitive. See the [security model](/explanation/security-model).
+
+## Headers Weir never stores
+
+On ingest Weir drops `cf-*`, `x-forwarded-*` and `x-real-ip`. These describe the Cloudflare edge and the sender's network path.

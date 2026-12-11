@@ -1,0 +1,28 @@
+---
+title: Configuration
+description: The three settings Weir reads and what each one does.
+---
+
+| Name | Required | Default | Allowed |
+| --- | --- | --- | --- |
+| `ADMIN_TOKEN` | Yes | None | At least 24 characters. |
+| `RETENTION_DAYS` | No | 7 | 1 to 30. Values outside the range are clamped. |
+| `MAX_EVENTS_PER_INBOX` | No | 500 | 50 to 2000. Values outside the range are clamped. |
+
+## `ADMIN_TOKEN`
+
+The one secret that protects the API and signs inbox ids. Set it as a secret, not a plain variable. See [Set the admin token](/guides/set-admin-token).
+
+## `RETENTION_DAYS`
+
+Events older than this many days are deleted by the daily cleanup. Lower values keep less data in your account.
+
+## `MAX_EVENTS_PER_INBOX`
+
+When an inbox holds more events than this, the daily cleanup deletes the oldest ones.
+
+<Warning>
+  Raising this setting can push the total storage across all inboxes past the 5 GB the Free plan allows. Each event can hold up to 256 KB. At the maximum, 20 inboxes with 2000 events of 256 KB each could in theory need about 10 GB. Keep it low unless you need more.
+</Warning>
+
+Existing events are cleaned up on the next daily run, not immediately. To change a value, see [Deploy Weir](/guides/deploy).
