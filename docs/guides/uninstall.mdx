@@ -1,0 +1,27 @@
+---
+title: Uninstall Weir
+description: Remove the Worker, its stored data and the repository copy.
+---
+
+Removing the Worker deletes its stored events permanently. Download anything you need first.
+
+<Steps>
+  <Step title="Delete the Worker">
+    In the Cloudflare dashboard, open **Workers and Pages**, choose your Weir Worker, then **Settings** and **Delete**. Then open **Durable Objects** in the dashboard and confirm that no Weir namespaces are left. If one is, delete it. That removes the stored data.
+
+    From the command line, in your copy of the repository:
+
+    ```sh
+    npx wrangler delete
+    ```
+  </Step>
+  <Step title="Remove the repository copy">
+    Delete the repository the button created in your GitHub account. This stops Cloudflare from building it.
+  </Step>
+  <Step title="Remove local sign-in data">
+    Delete the CLI's user configuration file. Its path is in the [CLI reference](/reference/cli#user-configuration-file). In each browser where you chose **Remember on this device**, clear the site's stored data.
+  </Step>
+  <Step title="Rotate any secrets you reused">
+    If you used the admin token anywhere else, replace it there.
+  </Step>
+</Steps>

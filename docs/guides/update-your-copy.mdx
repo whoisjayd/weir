@@ -1,0 +1,35 @@
+---
+title: Update your copy of Weir
+description: Merge new releases from the original repository into the copy the deploy button created.
+---
+
+The deploy button creates an independent copy of the repository in your GitHub account. It is not a fork, so GitHub does not offer a **Sync fork** button. Update it with Git instead.
+
+<Steps>
+  <Step title="Add the original repository as upstream">
+    Do this once, in a local clone of your copy.
+
+    ```sh
+    git remote add upstream https://github.com/whoisjayd/weir.git
+    ```
+  </Step>
+  <Step title="Merge the new version">
+    ```sh
+    git fetch upstream
+    git merge upstream/main
+    ```
+
+    Read [the changelog](/changelog) first. Resolve conflicts if you changed files.
+  </Step>
+  <Step title="Push">
+    ```sh
+    git push origin main
+    ```
+
+    Cloudflare rebuilds and deploys your Worker from the push.
+  </Step>
+</Steps>
+
+Your data and settings stay in place. Do not rename the Durable Object classes in `wrangler.jsonc`, and keep the declarative `exports` field. See [Deploy contract](/explanation/deploy-contract).
+
+If you deployed by hand, pull the new code and run `npm ci`, `npm run build` and `npm run deploy`.

@@ -1,0 +1,54 @@
+---
+title: Set or rotate the admin token
+description: Create a strong token, store it safely and understand what changes when you replace it.
+---
+
+The admin token is the only credential Weir has. Anyone who holds it can read, replay and delete everything.
+
+## Create a token
+
+Use at least 24 characters. Generate one on your machine:
+
+```sh
+openssl rand -hex 24
+```
+
+Store it in a password manager. Do not commit it to Git and do not paste it into a chat.
+
+## Set it
+
+<Tabs>
+  <Tab title="Cloudflare dashboard">
+    Open your Worker, then **Settings**, **Variables and Secrets**. Add a secret named `ADMIN_TOKEN` and deploy.
+  </Tab>
+  <Tab title="Wrangler">
+    ```sh
+    npx wrangler secret put ADMIN_TOKEN
+    ```
+  </Tab>
+  <Tab title="Local development">
+    Copy `.dev.vars.example` to `.dev.vars` and replace the placeholder value.
+  </Tab>
+</Tabs>
+
+Until the token is set, is shorter than 24 characters, or still has the placeholder value, every API and ingest route answers `503 setup_required` with the reason. `/healthz` still works and reports the setup state.
+
+## Rotate it
+
+<Warning>
+  Changing the token breaks every inbox URL you shared. Senders get `404` until you give them new URLs.
+</Warning>
+
+Inbox ids are signed with a key derived from the token. A new token means a new key, so the old signatures no longer match. Stored events are not lost. They stay in the old inboxes, but the old URLs no longer reach them.
+
+To rotate:
+
+1. Set the new token.
+2. Sign in with it.
+3. Create new inboxes and update every sender.
+
+If you only need to stop a leaked inbox URL, delete that inbox. You do not need to rotate the token.
+
+## Sign in on a device
+
+The dashboard keeps the token in the browser's session storage, so it is gone when you close the tab. Choose **Remember on this device** to keep it across restarts. Only do this on a device you control.

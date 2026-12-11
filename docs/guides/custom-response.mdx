@@ -1,0 +1,33 @@
+---
+title: Set a custom response
+description: Choose the status, content type and body an inbox sends back to senders.
+---
+
+Some senders check the answer before they treat a delivery as successful. You can set what each inbox returns.
+
+## Change it in the dashboard
+
+Open the inbox, then **Response**. Set:
+
+- **Status**: any code from 200 to 599.
+- **Content type**: for example `application/json` or `text/plain`.
+- **Body**: up to 4 KB.
+
+Save. The change applies to the next request.
+
+Use **Reset to default** to go back to the standard acknowledgement: `200` with a small JSON body and an `x-weir-event-id` header.
+
+## Change it with the API
+
+```sh
+curl -X PATCH "<YOUR_WORKER_URL>/api/inboxes/<INBOX_ID>/response" \
+  -H "authorization: Bearer <ADMIN_TOKEN>" \
+  -H "content-type: application/json" \
+  -d '{"status":202,"contentType":"application/json","body":"{\"accepted\":true}"}'
+```
+
+## Things to know
+
+- Statuses `204`, `205` and `304` never carry a body. Weir sends the status and drops the body.
+- Weir stores the request whatever you answer, including error statuses.
+- A body larger than 4 KB is rejected with `invalid_request`.

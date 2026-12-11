@@ -1,0 +1,39 @@
+---
+title: Send a test request
+description: Post a request to an inbox with curl and check that it arrived.
+---
+
+You need an inbox address. Copy it from the dashboard. In the commands below, `<INBOX_URL>` stands for `<YOUR_WORKER_URL>/i/<INBOX_ID>`.
+
+## Send a JSON request
+
+```sh
+curl -i -X POST "<INBOX_URL>/orders/42?debug=1" \
+  -H "content-type: application/json" \
+  -H "x-demo: yes" \
+  -d '{"event":"order.created","id":42}'
+```
+
+Expected: `HTTP/2 200` with an `x-weir-event-id` header. The request shows up in the dashboard with path `/orders/42` and query `debug=1`.
+
+## Send a form
+
+```sh
+curl -X POST "<INBOX_URL>" -d "name=Ada&plan=free"
+```
+
+## Send a file
+
+```sh
+curl -X PUT "<INBOX_URL>/upload" \
+  -H "content-type: application/octet-stream" \
+  --data-binary @./logo.png
+```
+
+Weir stores binary bodies as base64 and shows their size.
+
+## Check the response
+
+If you did not set a custom response, Weir answers `200` with a JSON acknowledgement. To change it, see [Set a custom response](/guides/custom-response).
+
+If you see something else, check [Troubleshooting](/troubleshooting). A `404` usually means the URL is mistyped or the token changed. A `429` means the inbox received more than 120 requests in a minute.
