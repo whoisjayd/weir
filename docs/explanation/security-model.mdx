@@ -1,0 +1,48 @@
+---
+title: Security model
+description: What Weir protects, what it does not, and how it handles your tokens and payloads.
+---
+
+Weir is built for developers who want to look at webhooks. It is not an event gateway for production traffic.
+
+## What you should know first
+
+- **One token controls everything.** Whoever has `ADMIN_TOKEN` can read, replay and delete all inboxes.
+- **Payloads are stored.** Each request, including headers and any secrets the sender included, is saved in your Cloudflare account for the retention period (7 days by default).
+- **No telemetry.** Weir does not send analytics, crash reports or usage data anywhere. The dashboard uses no web fonts, CDNs or third-party scripts.
+- **Inbox URLs are write-only secrets.** Anyone with an inbox URL can send events to it. They cannot read anything.
+
+## How tokens are handled
+
+- Every route except `/healthz` and `/i/` needs `Authorization: Bearer <ADMIN_TOKEN>`.
+- The token is compared in constant time.
+- The WebSocket takes the token in its first message, not in the URL, so it stays out of access logs and browser history.
+- The dashboard keeps the token in session storage, which is cleared when the tab closes. **Remember on this device** stores it longer. Any script running on the dashboard page could read it, so only use that on devices you control.
+- The CLI never accepts the token as a flag.
+- Logs contain ids, status codes and error classes. They never contain bodies, tokens or headers.
+
+## Threats
+
+| Threat (STRIDE) | Example | What Weir does | What remains |
+| --- | --- | --- | --- |
+| Spoofing | Someone guesses an inbox URL or the token. | Inbox ids carry a signature and 128 bits of randomness. The token must be at least 24 characters and is compared in constant time. | A weak or leaked token defeats this. Anyone with an inbox URL can still send fake events to it. |
+| Tampering | An attacker edits an inbox id or stored data. | Altered ids fail the signature check before any storage is touched. | Senders can post any content. Weir does not verify sender signatures. |
+| Repudiation | Someone denies a deletion or replay. | Weir keeps replay records. | There are no per-user audit logs, because there are no accounts. |
+| Information disclosure | A stored secret leaks. | Sensitive headers are masked on screen. Logs contain no payloads. Storage is in your own account. | The API returns real values to the token holder. Cloudflare staff and your account members can access your data under Cloudflare's terms. |
+| Denial of service | A flood of requests fills storage or quota. | Per-inbox rate limits, a 256 KB body cap, retention and event caps. | A flood can still use up the daily Free plan quota. Weir then answers `503 quota` until 00:00 UTC. |
+| Elevation of privilege | Replay is used to reach internal services. | Replay blocks private and loopback addresses, `.local`, the instance's own hostname and non-http schemes. It never follows redirects. | See the limits below. |
+
+## Replay limits
+
+Replay checks the target address before it connects. It cannot check where a name resolves at connection time from inside a Worker, so DNS rebinding is not fully covered by Weir itself. Cloudflare Workers also cannot reach private networks, and Weir does not rely on that. Do not replay to addresses you do not trust. If you need to reach your own machine, use the [CLI](/guides/forward-to-localhost).
+
+## What Weir does not protect against
+
+- A stolen token.
+- Someone with access to your Cloudflare account.
+- Senders that post sensitive data you did not intend to store. Pick a short retention and delete inboxes you no longer need.
+- Verifying that a webhook really came from its claimed sender. Check the sender's signature in your own app.
+
+## Report a problem
+
+Report vulnerabilities privately. See [SECURITY.md](https://github.com/whoisjayd/weir/blob/main/SECURITY.md).
