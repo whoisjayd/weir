@@ -1,0 +1,39 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+*.tsbuildinfo
+coverage/
+.DS_Store
+cli/node_modules/
+cli/dist/
+
+# Secrets and local config
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Working notes: never committed (keep findings in the session or in docs/)
+SPEC.md
+PLAN.md
+NOTES.md
+DECISIONS.md
+RESEARCH.md
+/scratch/
+/tmp/
+/temp/
+/notes/
+/research/
+*.scratch.*
+*.tmp
+*.bak
+*.orig
+
+# Local tooling output
+/wt/
+.claude/
+design-system/
+.mintlify/
+cli/node_modules/
