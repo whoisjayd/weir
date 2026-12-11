@@ -1,0 +1,49 @@
+---
+title: Free plan limits
+description: What the Cloudflare Free plan allows, why Weir fits in it, and what happens at the edge.
+---
+
+Weir is designed to cost nothing. It runs inside the limits of the Cloudflare Workers Free plan. These figures come from Cloudflare's documentation, checked on 2026-12-11. Cloudflare can change them, so check their pages if a number matters to you.
+
+## The limits that matter
+
+| Resource | Free plan |
+| --- | --- |
+| Worker requests | 100,000 per day |
+| CPU time | 10 ms per request |
+| Memory | 128 MB |
+| Subrequests | 50 per request |
+| Durable Object requests | 100,000 per day |
+| Durable Object rows read | 5 million per day |
+| Durable Object rows written | 100,000 per day |
+| Durable Object storage | 5 GB per account |
+
+Deleting rows and setting an alarm both count as rows written. That is why Weir reschedules its daily cleanup only when events remain.
+
+## What counts
+
+Only routes that run the Worker count: `/api`, `/i`, `/ws` and `/healthz`. The dashboard's static files are free and unlimited.
+
+Each webhook is one Worker request plus Durable Object work. At 100,000 requests a day, an inbox that gets a request every second would use most of your daily allowance on its own.
+
+## What happens at the limit
+
+When you exceed a daily limit, requests fail until 00:00 UTC. Cloudflare does not charge you on the Free plan. Weir:
+
+- answers with `503` and the code `quota`;
+- shows a banner in the dashboard with the reset time in your local time.
+
+Webhooks sent while you are over the limit are lost. The sender sees an error and may retry.
+
+<Note>
+  After the reset, a quota error can take a while to clear.
+</Note>
+
+## Why Weir works this way
+
+- **Static dashboard.** Serving it as assets keeps page loads off the request budget.
+- **One cleanup alarm a day.** Each alarm costs a write, so Weir does it once a day, not on a short timer.
+- **Rate limits per inbox.** One noisy sender cannot use the whole budget on its own inbox.
+- **A cap on stored body size.** A 256 KB cap keeps storage predictable against the 5 GB limit.
+
+If you outgrow the Free plan, Weir runs unchanged on a paid Workers plan with higher limits.

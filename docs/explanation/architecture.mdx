@@ -1,0 +1,102 @@
+---
+title: Architecture
+description: The pieces that make up Weir and how a request moves through them.
+---
+
+Weir is one Cloudflare Worker plus two Durable Objects. There is no other service.
+
+```mermaid
+flowchart LR
+    Sender["Webhook sender"] -->|"POST /i/id"| Worker
+    Browser["Dashboard"] -->|"static files"| Assets["Static assets"]
+    Browser -->|"/api, /ws"| Worker
+    CLI["weir CLI"] -->|"/api, /ws"| Worker
+    Worker["Worker"] -->|"verified id"| Inbox["Inbox object (one per inbox, SQLite)"]
+    Worker --> Registry["Registry object (list of inboxes)"]
+    Inbox -->|"live events"| Browser
+    Inbox -->|"live events"| CLI
+    Inbox -->|"replay"| Target["Your target URL"]
+```
+
+## The parts
+
+**Worker.** Receives every request that is not a static file: `/api`, `/i`, `/ws` and `/healthz`. It checks the token or the inbox signature, then hands the request to the right object.
+
+**Inbox object.** One per inbox. It stores events in its own SQLite database, holds the open WebSockets, enforces the rate limits, runs replay and runs the daily cleanup. Each inbox is isolated from the others.
+
+**Registry object.** One for the whole instance. It keeps the list of inboxes and their summaries so the dashboard can show them without waking every inbox.
+
+**Static assets.** The dashboard files. Cloudflare serves them without running the Worker, so they do not count against the Worker request limit.
+
+## The path of a webhook
+
+1. A sender posts to `/i/<id>`.
+2. The Worker checks the id's signature. A bad id gets `404` and no object is woken.
+3. The inbox object checks the rate limit, reads the body up to 256 KB, drops proxy headers and stores the event.
+4. It pushes the event to connected dashboards and answers the sender.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant S as Sender
+  participant W as Worker
+  participant I as InboxDurableObject
+  participant Ws as Open dashboards and CLIs
+  participant R as RegistryDurableObject
+
+  S->>W: POST /i/{id}.{sig}/path?query
+  W->>W: decode path, check ADMIN_TOKEN is set
+  W->>W: verify HMAC signature (constant time)
+  alt forged, malformed or unsigned id
+    W-->>S: 404 not_found (no Durable Object touched)
+  else OPTIONS
+    W-->>S: 204 with CORS headers (nothing stored)
+  else valid
+    W->>I: stub.fetch(request)
+    I->>I: rate limit, 120 per minute per inbox
+    I->>I: read body, cap at 256 KB, flag truncated
+    I->>I: insert event row, update counter, trim if over cap plus slack
+    I-->>S: configured response, 200 by default, x-weir-event-id header
+    I->>Ws: broadcast {type: event} to hibernating sockets
+    opt at most once a minute
+      I->>R: reportStats (best effort, never fails ingest)
+    end
+  end
+```
+
+### The live feed
+
+Dashboards and the CLI keep a WebSocket open to the inbox object and authenticate with their first message.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Dashboard or CLI
+  participant W as Worker
+  participant I as InboxDurableObject
+
+  B->>W: GET /ws/{id}.{sig} with Upgrade: websocket
+  W->>W: verify signature before routing
+  W->>I: stub.fetch(upgrade)
+  I->>I: accept as hibernating WebSocket, set 5 s auth deadline (alarm)
+  I-->>B: 101 Switching Protocols
+  B->>I: {type: "auth", token}
+  alt token valid within 5 s
+    I-->>B: {type: "ready"}
+  else wrong token or no auth within 5 s
+    I-->>B: close 4401
+  else binary frame or malformed message
+    I-->>B: close 4400
+  end
+  loop every 25 s
+    B->>I: "ping"
+    I-->>B: "pong" (automatic, the object stays asleep)
+  end
+  I-->>B: {type: "event", event} on every ingest
+  I-->>B: {type: "cleared"} when events are cleared
+  I-->>B: close 4410 when the inbox is deleted
+```
+
+## Why this shape
+
+Splitting by inbox keeps each database small and gives every inbox its own rate limit. The registry avoids a slow fan-out query. Hibernating WebSockets let an idle inbox leave memory while dashboards stay connected.

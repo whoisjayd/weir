@@ -1,0 +1,48 @@
+---
+title: How Weir works
+description: The ideas behind inboxes, the live feed, retention, replay and signed URLs.
+---
+
+## Inboxes
+
+An inbox is a public address that accepts webhooks. It takes any HTTP method, any sub-path and any query string. `<INBOX_URL>/orders/42?debug=1` and `<INBOX_URL>` both land in the same inbox, and Weir records the path and query for each request.
+
+You can create up to 20 inboxes. Each inbox keeps its own events, its own custom response and its own rate limits.
+
+Weir stores the request body up to 256 KB. If a body is larger, Weir keeps the first 256 KB, discards the rest and marks the event as truncated. The recorded size is the `content-length` header when the sender gave one, or the number of bytes Weir saw.
+
+Text-like bodies (text, JSON, XML, form-encoded) are stored as text. Everything else is stored as base64.
+
+Weir drops `cf-*`, `x-forwarded-*` and `x-real-ip` headers before storing anything. Browser preflight requests (`OPTIONS`) get permissive CORS headers and are not stored.
+
+## The live feed
+
+The dashboard opens a WebSocket to the inbox you are viewing. When a request arrives, Weir pushes it to every open dashboard. If the connection drops, the dashboard reconnects, waiting 1 second at first and up to 30 seconds between tries. See the [live feed protocol](/reference/live-feed-protocol).
+
+## Retention
+
+Weir deletes events after `RETENTION_DAYS` days (default 7) and keeps at most `MAX_EVENTS_PER_INBOX` events per inbox (default 500). A cleanup runs once a day for each inbox with events. You can also clear all events in an inbox from the dashboard. See [Configuration](/reference/configuration).
+
+Deleting an inbox is permanent. Weir closes its open connections and wipes its data.
+
+## Replay
+
+<Frame>
+  <img src="/images/replay.png" alt="The Replay tab of an event, with a target URL field and a history of earlier replays." />
+</Frame>
+
+Replay sends a stored request to another URL. Weir uses the original method, body and headers, except `host`, `content-length`, `connection` and `cf-*`. It records the status code, how long it took, and the first 2 KB of the answer, or the error.
+
+Replay only allows `http` and `https` URLs without embedded credentials. It blocks `localhost`, `.local` names, loopback and private IP addresses, and the address of your own Weir. It never follows redirects. A Worker cannot reach private networks, so to deliver to your laptop use the CLI. See [Forward to localhost](/guides/forward-to-localhost).
+
+## How signed inbox URLs work
+
+Every inbox id has two parts joined by a dot. The first part is 16 random bytes. The second part is a signature made from the first part and your admin token.
+
+When a request arrives, Weir checks the signature before it touches any storage. A guessed or altered id fails the check and gets a `404`. An attacker gains nothing from trying random ids.
+
+<Warning>
+  The signature depends on your admin token. If you change the token, every existing inbox URL stops working. See [Set the admin token](/guides/set-admin-token).
+</Warning>
+
+The inbox URL itself is the secret that lets senders post. Anyone who has it can send events to that inbox, but cannot read anything. Reading needs the admin token.

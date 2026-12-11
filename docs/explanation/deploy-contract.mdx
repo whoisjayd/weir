@@ -1,0 +1,26 @@
+---
+title: Deploy contract
+description: Why Weir declares its Durable Objects with exports, and the deploy rules that follow.
+---
+
+Weir's deploy configuration has a few rules that are easy to break by accident. This page explains why they exist.
+
+## Durable Objects use `exports`, not `migrations`
+
+Cloudflare lets you declare Durable Object classes in two ways: the older `migrations` list and the newer declarative `exports` field. They are mutually exclusive. Weir uses `exports` for both of its objects, with SQLite storage.
+
+- Do not add a `migrations` section.
+- Once a Worker is deployed with `exports`, keep using `exports`.
+- Do not rename a class. Stored data belongs to the class name.
+
+## Non-production branch builds are not supported
+
+Cloudflare builds branches other than your production branch with `wrangler versions upload`. That command does not work with `exports`. Turn off non-production branch builds in your Worker's build settings.
+
+## The button creates a copy, not a fork
+
+Cloudflare copies the repository into your account. GitHub does not link the copy to the original, so you update it with Git. See [Update your copy](/guides/update-your-copy).
+
+## If the button fails
+
+If a button deploy fails while it sets up the Durable Objects, deploy by hand instead. It runs the same `wrangler deploy` step. See [Deploy Weir](/guides/deploy).
