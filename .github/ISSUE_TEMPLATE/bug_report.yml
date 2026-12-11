@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in Weir does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste your admin token, inbox URLs or real webhook payloads. Replace them with placeholders.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Create an inbox
+        2. Send a request with curl
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen
+      options:
+        - Dashboard
+        - Ingest (the /i/ URLs)
+        - HTTP API
+        - Live feed (WebSocket)
+        - Replay
+        - CLI
+        - Deploy
+        - Documentation
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Weir version or commit
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, Node version or OS
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages
+      description: Error JSON, browser console output or CLI output, with secrets removed.
+      render: text
