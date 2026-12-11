@@ -1,0 +1,2 @@
+# Required: generate with `openssl rand -hex 24` (minimum 24 characters)
+ADMIN_TOKEN=replace-with-random-string-at-least-24-chars
