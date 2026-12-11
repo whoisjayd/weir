@@ -1,0 +1,134 @@
+/* Design tokens. The only file that may contain raw colour values. */
+:root {
+  color-scheme: dark light;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --fs-12: 0.75rem;
+  --fs-13: 0.8125rem;
+  --fs-14: 0.875rem;
+  --fs-16: 1rem;
+  --fs-20: 1.25rem;
+  --fs-28: 1.75rem;
+  --fs-input: var(--fs-14);
+  --lh-tight: 1.25;
+  --lh-base: 1.5;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  --sp-2: 2px;
+  --sp-4: 4px;
+  --sp-8: 8px;
+  --sp-12: 12px;
+  --sp-16: 16px;
+  --sp-24: 24px;
+  --sp-32: 32px;
+  --sp-48: 48px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --control-h: 32px;
+  --hit-min: 24px;
+  --list-w: 380px;
+  --drawer-w: 440px;
+  --content-max: 960px;
+
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Dark theme (default). */
+  --bg: #0b0d0e;
+  --surface: #121516;
+  --raised: #1a1e20;
+  --text: #eceeee;
+  --text-2: #a3abad;
+  --text-3: #8a9395;
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-active: #14b8a6;
+  --on-accent: #04201c;
+  --border: #2c3335;
+  --border-control: #667275;
+  --danger: #ff7b72;
+  --danger-solid: #ff7b72;
+  --on-danger: #2a0705;
+  --warning: #f2b84b;
+  --success: #4ade80;
+  --m-get: #6cb6ff;
+  --m-post: #4ade80;
+  --m-put: #f2b84b;
+  --m-patch: #c9a0ff;
+  --m-delete: #ff7b72;
+  --m-other: #a3abad;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.55);
+
+  --accent-tint: color-mix(in srgb, var(--accent) 14%, transparent);
+  --selected: color-mix(in srgb, var(--accent) 10%, transparent);
+  --danger-tint: color-mix(in srgb, var(--danger) 12%, transparent);
+  --warning-tint: color-mix(in srgb, var(--warning) 12%, transparent);
+  --hover-tint: color-mix(in srgb, var(--text) 6%, transparent);
+  --focus-ring: var(--accent);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #fafbfb;
+    --surface: #ffffff;
+    --raised: #f1f3f3;
+    --text: #0f1415;
+    --text-2: #4a5557;
+    --text-3: #5a6567;
+    --accent: #0f766e;
+    --accent-hover: #115e59;
+    --accent-active: #134e4a;
+    --on-accent: #ffffff;
+    --border: #d5dadb;
+    --border-control: #7d8a8c;
+    --danger: #b42318;
+    --danger-solid: #b42318;
+    --on-danger: #ffffff;
+    --warning: #8a5300;
+    --success: #157f3b;
+    --m-get: #0b5cad;
+    --m-post: #12692f;
+    --m-put: #8a5300;
+    --m-patch: #6b3fb5;
+    --m-delete: #b42318;
+    --m-other: #4a5557;
+    --scrim: rgba(15, 20, 21, 0.45);
+    --shadow-overlay: 0 12px 32px rgba(15, 20, 21, 0.18);
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control-h: 44px;
+    --hit-min: 44px;
+  }
+}
+
+@media (max-width: 639px) {
+  :root {
+    --fs-input: var(--fs-16);
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  :root {
+    --list-w: 300px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0.01ms;
+    --dur-base: 0.01ms;
+  }
+}
