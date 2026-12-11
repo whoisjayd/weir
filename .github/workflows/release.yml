@@ -1,0 +1,164 @@
+name: Release
+
+# Runs only when a version tag is pushed. It checks, packages the CLI and creates a
+# GitHub release. It does not publish to npm and does not deploy anything.
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NPM_CONFIG_FUND: "false"
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
+
+jobs:
+  verify:
+    name: Verify the tag and run every check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: The tag must match both package versions and the changelog
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          export VERSION
+          node -e '
+            const fs = require("node:fs");
+            let bad = false;
+            for (const file of ["package.json", "cli/package.json"]) {
+              const found = JSON.parse(fs.readFileSync(file, "utf8")).version;
+              if (found !== process.env.VERSION) {
+                console.error(`::error::${file} is ${found} but the tag is ${process.env.VERSION}`);
+                bad = true;
+              }
+            }
+            process.exit(bad ? 1 : 0);
+          '
+          if ! grep -qE "^## \[$VERSION\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## [$VERSION]' section"
+            exit 1
+          fi
+      - name: The tagged commit must be on main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $GITHUB_REF_NAME is not on main"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/check-bundle-size.mjs
+      - run: npm audit --audit-level=high --omit=dev
+      - name: Dry-run deploy bundle
+        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/weir-dry-run"
+      - run: npm --prefix cli ci
+      - run: npm --prefix cli run typecheck
+      - run: npm --prefix cli test
+
+  release:
+    name: Create the GitHub release
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cli/package-lock.json
+      - name: Build and pack the CLI
+        run: |
+          npm --prefix cli ci
+          npm --prefix cli run build
+          mkdir -p "$RUNNER_TEMP/dist"
+          npm --prefix cli pack --pack-destination "$RUNNER_TEMP/dist"
+          (cd "$RUNNER_TEMP/dist" && sha256sum ./*.tgz > SHA256SUMS && cat SHA256SUMS)
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/dist/*.tgz
+      - name: Write release notes from the changelog
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { found = 1; next }
+            found && (/^## \[/ || /^\[[^]]+\]: /) { exit }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if [ ! -s "$RUNNER_TEMP/notes.md" ]; then
+            echo "::error::The changelog section for $VERSION is empty"
+            exit 1
+          fi
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            "${flags[@]}" \
+            "$RUNNER_TEMP"/dist/*
+
+  npm:
+    name: Publish weir-cli to npm
+    needs: [verify, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # A GitHub Environment named "npm" lets you require a manual approval before publishing.
+    # Its name must also be set on the trusted publisher at npmjs.com.
+    environment: npm
+    permissions:
+      contents: read
+      # Trusted publishing: npm exchanges this short-lived OIDC token for a publish token.
+      # No NPM_TOKEN secret is used, and provenance is attached automatically.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # Node 24 ships npm 11, which trusted publishing needs (11.5.1 or newer).
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+          cache-dependency-path: cli/package-lock.json
+      - name: Build the CLI
+        run: |
+          npm --prefix cli ci
+          npm --prefix cli run build
+      - name: Publish
+        working-directory: cli
+        run: |
+          flags=(--access public)
+          # A prerelease such as 1.2.0-rc.1 goes to the "next" tag, never to "latest".
+          case "$GITHUB_REF_NAME" in *-*) flags+=(--tag next) ;; esac
+          npm publish "${flags[@]}"
