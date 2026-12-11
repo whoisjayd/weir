@@ -1,0 +1,21 @@
+.shortcut-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-16);
+  min-height: 36px;
+  border-bottom: 1px solid var(--border);
+}
+
+.shortcut-row dt {
+  flex: none;
+  width: 48px;
+}
+
+.shortcut-row dd {
+  margin: 0;
+}

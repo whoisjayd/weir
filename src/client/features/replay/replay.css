@@ -1,0 +1,64 @@
+.replay-form {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-8);
+}
+
+.replay-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.replay-form .btn {
+  margin-top: 24px;
+}
+
+.replay-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  color: var(--text-2);
+}
+
+.replay-empty {
+  color: var(--text-2);
+}
+
+.replay-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--sp-8);
+}
+
+.replay-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-12) 0;
+  border-top: 1px solid var(--border);
+}
+
+.replay-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+}
+
+.replay-time {
+  color: var(--text-2);
+}
+
+.replay-target {
+  color: var(--text-2);
+}
+
+@media (max-width: 639px) {
+  .replay-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .replay-form .btn {
+    margin-top: 0;
+  }
+}
