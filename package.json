@@ -1,0 +1,55 @@
+{
+  "name": "weir",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-hostable webhook inbox on Cloudflare Workers Free plan",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "cf-typegen": "wrangler types",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "npm run lint && npm run typecheck"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ADMIN_TOKEN": {
+        "description": "Required admin secret (min 24 chars). Generate a strong random value with `openssl rand -hex 24` or `openssl rand -base64 24`. Anyone holding this token can view, replay, and manage all inboxes. Changing it later invalidates existing inbox URLs."
+      },
+      "RETENTION_DAYS": {
+        "description": "Optional. Number of days to retain captured webhook events before daily cleanup (default 7, clamped to 1-30)."
+      },
+      "MAX_EVENTS_PER_INBOX": {
+        "description": "Optional. Maximum events kept per inbox (default 500, clamped to 50-2000). Warning: raising this cap across many inboxes can exceed the Cloudflare Workers Free plan 5 GB total storage limit."
+      }
+    }
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@cloudflare/vitest-plugin": "^1.11.3",
+    "@cloudflare/workers-types": "5.20261209.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "simple-git-hooks": "2.14.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.10.0"
+  },
+  "license": "GPL-3.0-or-later",
+  "simple-git-hooks": {
+    "pre-commit": "npm run check",
+    "commit-msg": "node scripts/check-commit-msg.mjs \"$1\""
+  }
+}
