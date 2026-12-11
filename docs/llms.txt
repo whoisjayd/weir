@@ -1,0 +1,58 @@
+# Weir
+
+> Weir is a self-hosted webhook inbox. It runs as one Cloudflare Worker with two SQLite-backed Durable Objects in your own Cloudflare account on the Workers Free plan. Senders post to a signed inbox URL, and every request is stored, shown live in a dashboard, and available through an HTTP API, a WebSocket feed and a CLI. Weir receives webhooks. It does not retry, queue, transform or guarantee delivery. Licensed GPL-3.0-or-later.
+
+Facts that are easy to get wrong:
+
+- Inbox URLs look like `https://<worker>/i/<id>.<signature>` and accept any method, sub-path and query string. The signature is an HMAC derived from `ADMIN_TOKEN`; a bad signature returns `404` and touches no storage. Changing `ADMIN_TOKEN` invalidates every inbox URL.
+- Everything except `GET /healthz` and `/i/*` needs `Authorization: Bearer <ADMIN_TOKEN>`. The token is at least 24 characters. Never put it in a URL or a CLI flag.
+- Errors are always `{ "code", "message" }` with optional `retryAfter` and `resetAt`. Match on `code`, never on `message`. Codes: `unauthorized` 401, `setup_required` 503, `not_found` 404, `gone` 410, `rate_limited` 429, `invalid_request` 400, `invalid_target` 400, `quota` 503, `limit_reached` 409, `upgrade_required` 426, `internal_error` 500.
+- Limits: 20 inboxes, 120 ingested requests per minute per inbox, 10 replays per minute per inbox, 256 KB stored per body (longer bodies are cut and marked `truncated`), custom response body up to 4 KB, retention 1 to 30 days (default 7), 50 to 2000 events per inbox (default 500).
+- Events list is `GET /api/inboxes/:id/events?limit=50&before=<cursor>`, newest first, and returns `{ "events": [...], "nextCursor": string | null }`. The page size maximum is 200. Times are milliseconds since the Unix epoch.
+- The Cloudflare Free plan limits reset at 00:00 UTC. When one is reached Weir answers `503` with code `quota`.
+- The CLI is `weir-cli` (Node.js 22 or newer): `weir login`, `weir inboxes`, `weir events <inbox>`, `weir tail <inbox>`, `weir forward <inbox> --to <url>`. Exit codes: 0 ok, 2 usage, 3 auth, 4 network, 5 not found, 6 rate limited, 130 interrupted.
+- Replay only reaches public `http` and `https` URLs. Localhost, private ranges and the Weir itself are refused with `invalid_target`.
+
+## Start here
+
+- [Quickstart](https://useweir.cv/quickstart): Deploy Weir and capture the first webhook.
+- [How Weir works](https://useweir.cv/concepts): Inboxes, the live feed, retention, replay and signed URLs.
+- [Deploy Weir](https://useweir.cv/guides/deploy): Deploy with the button or by hand.
+- [Set the admin token](https://useweir.cv/guides/set-admin-token): Create and change the one secret.
+
+## Reference
+
+- [HTTP API](https://useweir.cv/reference/http-api): Every endpoint, request, response and error code.
+- [CLI](https://useweir.cv/reference/cli): Commands, flags, exit codes and configuration files.
+- [Live feed protocol](https://useweir.cv/reference/live-feed-protocol): The WebSocket messages and close codes.
+- [Configuration](https://useweir.cv/reference/configuration): `ADMIN_TOKEN`, `RETENTION_DAYS` and `MAX_EVENTS_PER_INBOX`.
+- [Limits](https://useweir.cv/reference/limits): Every Weir and Cloudflare Free plan limit.
+- [Header masking](https://useweir.cv/reference/header-masking): Which headers the dashboard hides.
+
+## Guides
+
+- [Send a test request](https://useweir.cv/guides/send-test-request): Post to an inbox with curl.
+- [Forward to localhost](https://useweir.cv/guides/forward-to-localhost): Deliver live webhooks to your own machine.
+- [Set a custom response](https://useweir.cv/guides/custom-response): Choose the status and body senders get back.
+- [Update your copy](https://useweir.cv/guides/update-your-copy): Merge new releases into your deployment.
+- [Uninstall](https://useweir.cv/guides/uninstall): Remove Weir and its data.
+
+## Explanation
+
+- [Architecture](https://useweir.cv/explanation/architecture): The Worker, the two Durable Objects and how a request moves through them.
+- [Security model](https://useweir.cv/explanation/security-model): What Weir protects against and what it does not.
+- [Free plan limits](https://useweir.cv/explanation/free-plan-limits): How Weir stays inside the Cloudflare Free plan.
+- [Deploy contract](https://useweir.cv/explanation/deploy-contract): Why the Deploy button works and what must not change.
+
+## Help
+
+- [Troubleshooting](https://useweir.cv/troubleshooting): Find a symptom and its fix.
+- [FAQ](https://useweir.cv/faq): Short answers to common questions.
+- [Changelog](https://useweir.cv/changelog): What changed in each release.
+
+## Optional
+
+- [Source code](https://github.com/whoisjayd/weir): The repository.
+- [ARCHITECTURE.md](https://github.com/whoisjayd/weir/blob/main/ARCHITECTURE.md): Request sequences, the data model, the write budget and the numbered invariants.
+- [AGENTS.md](https://github.com/whoisjayd/weir/blob/main/AGENTS.md): Commands, conventions and boundaries for coding agents working in the repository.
+- [Security policy](https://github.com/whoisjayd/weir/blob/main/SECURITY.md): How to report a vulnerability privately.

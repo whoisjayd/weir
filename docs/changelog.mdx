@@ -1,0 +1,39 @@
+---
+title: Changelog
+description: What changed in each release.
+---
+
+The full list is in [CHANGELOG.md](https://github.com/whoisjayd/weir/blob/main/CHANGELOG.md).
+
+<Update label="0.1.0" description="2026-12-11, first release" tags={["Release"]}>
+  Weir is a webhook inbox you host in your own Cloudflare account on the Free plan.
+
+  **Inbox and dashboard**
+
+  - Up to 20 inboxes that accept any method, sub-path and query string.
+  - Signed inbox URLs, one admin token and no accounts.
+  - A live feed with JSON tree, raw view, masked headers, query table, copy as cURL and download.
+  - Filters by method, path and text.
+  - Replay with protection against private and internal targets.
+  - A custom response per inbox.
+  - Retention by age and by count, plus clear all.
+  - Keyboard shortcuts, dark and light themes and a phone-friendly layout.
+  - Clear quota errors and a dashboard banner when a Free plan limit is reached.
+
+  **CLI**
+
+  - The `weir` CLI with `login`, `inboxes`, `events`, `tail` and `forward`.
+  - `weir forward` delivers events to localhost in order and refuses a target that points back at your Weir.
+  - `weir-cli` is packaged for npm.
+
+  **Security and privacy**
+
+  - A saved CLI token is only sent to the address it was issued for.
+  - The CLI strips terminal escape sequences from server text and caps API responses at 8 MB.
+  - Very deep or large JSON shows as raw text so it cannot freeze the dashboard.
+  - No telemetry and no third-party assets.
+
+  **License**
+
+  - Licensed under the GNU General Public License, version 3 or later.
+</Update>
