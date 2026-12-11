@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use Weir, please cite it as below."
+title: "Weir: a self-hosted webhook inbox for the Cloudflare Workers Free plan"
+type: software
+version: 0.1.0
+date-released: 2026-12-11
+license: GPL-3.0-or-later
+authors:
+  - family-names: Solanki
+    given-names: Jaydeep
+repository-code: "https://github.com/whoisjayd/weir"
+url: "https://useweir.cv"
+keywords:
+  - webhooks
+  - cloudflare-workers
+  - durable-objects
+  - self-hosted
