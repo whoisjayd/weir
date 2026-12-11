@@ -1,0 +1,178 @@
+---
+title: HTTP API
+description: Every endpoint, request and response, and every error code.
+---
+
+All routes except `/healthz` and the ingest routes under `/i/` need the admin token:
+
+```http
+Authorization: Bearer <ADMIN_TOKEN>
+```
+
+Examples use `<YOUR_WORKER_URL>` for your Worker address and `<INBOX_ID>` for an inbox id. Request and response bodies are JSON unless noted. Times are milliseconds since the Unix epoch.
+
+## Health
+
+### `GET /healthz`
+
+Public. Reports that the Worker is up and whether the token is set up.
+
+```sh
+curl <YOUR_WORKER_URL>/healthz
+```
+
+```json
+{ "ok": true, "status": "up", "setup": "ready" }
+```
+
+When the token is missing, too short or still the placeholder, `setup` is `setup_required` and `reason` is `missing`, `too_short` or `placeholder`.
+
+### `GET /api/auth/verify`
+
+Checks a token. Answers `200` when it is valid and `401` when it is not.
+
+## Inboxes
+
+### `GET /api/inboxes`
+
+Lists inboxes.
+
+```sh
+curl -H "authorization: Bearer <ADMIN_TOKEN>" <YOUR_WORKER_URL>/api/inboxes
+```
+
+Each inbox has `id`, `name`, `createdAt`, `lastEventAt` (or `null`) and `approxCount`. The response also includes the current limits.
+
+### `POST /api/inboxes`
+
+Creates an inbox. The body is optional: `{"name": "stripe test"}`. Names are up to 80 characters.
+
+```sh
+curl -X POST <YOUR_WORKER_URL>/api/inboxes \
+  -H "authorization: Bearer <ADMIN_TOKEN>" \
+  -H "content-type: application/json" \
+  -d '{"name":"stripe test"}'
+```
+
+The inbox address is `<YOUR_WORKER_URL>/i/<id>`. Answers `409 limit_reached` when you already have 20 inboxes.
+
+### `GET /api/inboxes/:id`
+
+Returns one inbox: `id`, `name`, `createdAt`, `deleted`, its `response` setting, `retentionDays` and `maxEventsPerInbox`.
+
+### `PATCH /api/inboxes/:id`
+
+Renames an inbox with `{"name": "new name"}`.
+
+### `PATCH /api/inboxes/:id/response`
+
+Sets the custom response. See [Set a custom response](/guides/custom-response).
+
+```json
+{ "status": 200, "contentType": "text/plain", "body": "ok" }
+```
+
+`status` is 200 to 599. `body` is up to 4 KB, or `null` for the default acknowledgement.
+
+### `DELETE /api/inboxes/:id`
+
+Deletes the inbox, closes its connections and wipes its data. This cannot be undone.
+
+## Events
+
+### `GET /api/inboxes/:id/events`
+
+Lists events, newest first.
+
+| Query | Meaning |
+| --- | --- |
+| `limit` | Page size. Default 50, maximum 200. |
+| `before` | Cursor from the previous page's `nextCursor`. |
+
+```sh
+curl -H "authorization: Bearer <ADMIN_TOKEN>" \
+  "<YOUR_WORKER_URL>/api/inboxes/<INBOX_ID>/events?limit=20"
+```
+
+```json
+{
+  "events": [
+    {
+      "id": "<EVENT_ID>",
+      "arrivedAt": 1765411200000,
+      "method": "POST",
+      "path": "/orders/42",
+      "query": "debug=1",
+      "contentType": "application/json",
+      "originalSize": 31,
+      "truncated": false
+    }
+  ],
+  "nextCursor": null
+}
+```
+
+`nextCursor` is `null` on the last page.
+
+### `GET /api/inboxes/:id/events/:eid`
+
+Returns one event with `headers` (an object), `body` and `bodyEncoding` (`text` or `base64`) in addition to the fields above. Sensitive headers are returned in full by the API. The dashboard masks them. See [Header masking](/reference/header-masking).
+
+### `DELETE /api/inboxes/:id/events`
+
+Clears every event in the inbox. Connected dashboards receive a `cleared` message.
+
+### `POST /api/inboxes/:id/events/:eid/replay`
+
+Replays the event to a URL.
+
+```sh
+curl -X POST \
+  "<YOUR_WORKER_URL>/api/inboxes/<INBOX_ID>/events/<EVENT_ID>/replay" \
+  -H "authorization: Bearer <ADMIN_TOKEN>" \
+  -H "content-type: application/json" \
+  -d '{"targetUrl":"https://example.com/webhook"}'
+```
+
+The answer is a replay record: `id`, `eventId`, `targetUrl`, `status` (or `null`), `durationMs`, `responseSnippet` (first 2 KB) and `error` (or `null`). A target that fails or times out gives a record with `error` set, not an HTTP error. A blocked target gives `400 invalid_target`. Limit: 10 replays per minute per inbox.
+
+## Ingest
+
+### `ANY /i/:id` and `ANY /i/:id/*`
+
+The public webhook address. It needs no token, only a valid signed id. Any method, sub-path and query string is accepted.
+
+- Answers with the inbox's custom response, or `200` with a JSON acknowledgement and an `x-weir-event-id` header.
+- `OPTIONS` requests get permissive CORS headers and are not stored.
+- A wrong or badly signed id gives `404`. A deleted inbox gives `410`.
+- More than 120 requests per minute to one inbox gives `429` with a `Retry-After` header.
+
+## Live feed
+
+### `WebSocket /ws/:id`
+
+See [Live feed protocol](/reference/live-feed-protocol).
+
+## Errors
+
+Every error has the same shape. `message` is for people and may change. Match on `code`.
+
+```json
+{ "code": "unauthorized", "message": "Missing or invalid admin token." }
+```
+
+`rate_limited` and `quota` can also carry `retryAfter` (seconds). `quota` also carries `resetAt`, the time the daily limits reset.
+
+| Code | HTTP | When it happens | What to do |
+| --- | --- | --- | --- |
+| `unauthorized` | 401 | Missing or wrong token. | Send `Authorization: Bearer <ADMIN_TOKEN>`. |
+| `setup_required` | 503 | The token is missing, shorter than 24 characters or still the placeholder. | [Set the admin token](/guides/set-admin-token). |
+| `not_found` | 404 | The inbox, event or route does not exist, or an inbox id has a bad signature. | Check the URL. A changed token invalidates old ids. |
+| `gone` | 410 | The inbox was deleted. | Create a new inbox. |
+| `rate_limited` | 429 | Too many ingest or replay requests. | Wait for `Retry-After` seconds. |
+| `invalid_request` | 400 | The body or a parameter is malformed or out of range. | Fix the request. |
+| `invalid_target` | 400 | The replay URL is not allowed. | Use a public `http` or `https` URL. See [Replay](/concepts#replay). |
+| `quota` | 503 | A Cloudflare Free plan daily limit was reached. | Wait for the reset at 00:00 UTC. See [Free plan limits](/explanation/free-plan-limits). |
+| `limit_reached` | 409 | You already have 20 inboxes. | Delete an inbox. |
+| `upgrade_required` | 426 | A WebSocket upgrade was expected but the request was not one. | Connect with a WebSocket client. |
+| `internal_error` | 500 | Something unexpected failed. | Retry. If it persists, open an issue with the time and the status code. |

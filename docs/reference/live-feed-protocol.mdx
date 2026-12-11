@@ -1,0 +1,52 @@
+---
+title: Live feed protocol
+description: The WebSocket messages, close codes and reconnect rules the dashboard and CLI use.
+---
+
+Use this page to build your own client for the live feed.
+
+## Connect
+
+Open a WebSocket to `wss://<YOUR_WORKER_HOST>/ws/<INBOX_ID>`.
+
+The token is not sent in the URL. Send it as the first message.
+
+## Messages from the client
+
+```json
+{ "type": "auth", "token": "<ADMIN_TOKEN>" }
+```
+
+Send this within 5 seconds of connecting. Clients may also send the text `ping`. The server answers `pong`.
+
+## Messages from the server
+
+| Message | When |
+| --- | --- |
+| `{"type":"ready"}` | After a valid `auth`. Events follow. |
+| `{"type":"event","event":{...}}` | A request arrived. The event has the summary fields from the [events list](/reference/http-api#events), without headers or body. Fetch the full event with the API. |
+| `{"type":"cleared"}` | Someone cleared the inbox. Remove your local events. |
+
+## Close codes
+
+| Code | Meaning |
+| --- | --- |
+| 4401 | No `auth` message within 5 seconds, or the token was wrong. |
+| 4410 | The inbox was deleted. Do not reconnect. |
+| 4400 | The server could not read a message. |
+
+## Reconnect
+
+On any other close, reconnect. The dashboard waits 1 second, doubles the wait on each failure and stops at 30 seconds. After you reconnect, fetch the events list again, because messages sent while you were away are not replayed.
+
+## Hibernation
+
+Weir uses WebSocket hibernation. The inbox can be evicted from memory while your socket stays open. When an event arrives, Weir wakes it and delivers the message. You do not need to send keep-alive traffic.
+
+## Example
+
+```js
+const ws = new WebSocket("wss://<YOUR_WORKER_HOST>/ws/<INBOX_ID>");
+ws.onopen = () => ws.send(JSON.stringify({ type: "auth", token: "<ADMIN_TOKEN>" }));
+ws.onmessage = (e) => console.log(JSON.parse(e.data));
+```

@@ -1,0 +1,83 @@
+---
+title: CLI reference
+description: Commands, flags, exit codes, configuration files and environment variables for weir.
+---
+
+`weir` needs Node.js 22 or newer.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `weir login` | Saves your instance address and token. Reads the token from a hidden prompt or from standard input. |
+| `weir inboxes` | Lists your inboxes. |
+| `weir events <inbox>` | Lists recent events in an inbox. |
+| `weir tail <inbox>` | Prints events as they arrive. |
+| `weir forward <inbox> --to <url> [--preserve-path]` | Sends each new event to `<url>`, usually on `localhost`. |
+
+The token is never a command-line flag. Flags end up in shell history and process lists.
+
+## Global flags
+
+| Flag | Meaning |
+| --- | --- |
+| `--url <url>` | Weir address to use. |
+| `--json` | Print machine-readable JSON. |
+| `--plain` | Print plain text without decoration. |
+| `--no-color` | Turn off colours. |
+| `-q`, `--quiet` | Print less. |
+| `-v`, `--verbose` | Print more. |
+| `--help` | Show help. |
+| `--version` | Show the version. |
+
+## Configuration
+
+The CLI reads settings from these places, strongest first:
+
+1. Command-line flags.
+2. Environment variables.
+3. A project file named `.weir.json`.
+4. Your user configuration file.
+5. Built-in defaults.
+
+### Environment variables
+
+| Variable | Meaning |
+| --- | --- |
+| `WEIR_URL` | Address of your Weir. |
+| `WEIR_TOKEN` | Admin token. Useful in CI. |
+
+### Project file
+
+`.weir.json` holds only the address and a default inbox. It never holds a token, so it is safe to commit.
+
+```json
+{
+  "url": "<YOUR_WORKER_URL>",
+  "inbox": "<INBOX_ID>"
+}
+```
+
+### User configuration file
+
+`weir login` stores the address and token in your user configuration file. Keep that file private.
+
+| System | Path |
+| --- | --- |
+| Windows | `%APPDATA%\weir\config.json` |
+| macOS and Linux | `$XDG_CONFIG_HOME/weir/config.json` when `XDG_CONFIG_HOME` is set, otherwise `~/.config/weir/config.json` |
+
+There is no logout command. To sign out, delete this file.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Success. |
+| 1 | Unexpected error. |
+| 2 | Wrong usage, such as a missing argument. |
+| 3 | Authentication or configuration problem. |
+| 4 | Server or network problem. |
+| 5 | Inbox or event not found, or the inbox was deleted. |
+| 6 | Rate limited. |
+| 130 | Interrupted with Ctrl+C. |
