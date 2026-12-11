@@ -1,0 +1,153 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-16);
+  min-height: 48px;
+  padding: var(--sp-4) var(--sp-16);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-height: var(--hit-min);
+  color: var(--text);
+  font-size: var(--fs-16);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: var(--text);
+}
+
+.brand-mark {
+  width: 22px;
+  height: 22px;
+  color: var(--accent);
+}
+
+.skip-link {
+  position: absolute;
+  top: var(--sp-8);
+  left: var(--sp-8);
+  z-index: 100;
+  padding: var(--sp-8) var(--sp-12);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--fw-medium);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.inbox-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.inbox-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-8) var(--sp-16);
+  padding: var(--sp-8) var(--sp-16);
+  border-bottom: 1px solid var(--border);
+}
+
+.inbox-head > a.btn {
+  text-decoration: none;
+}
+
+.inbox-title {
+  min-width: 0;
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox-ingest {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
+.inbox-ingest code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.inbox-head-end {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  margin-left: auto;
+}
+
+@media (max-width: 639px) {
+  .inbox-head-end {
+    order: 2;
+  }
+
+  .inbox-title {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .inbox-ingest {
+    order: 4;
+    flex-basis: 100%;
+  }
+
+  .inbox-view[data-view="detail"] .inbox-head {
+    padding: 0;
+    border: 0;
+  }
+
+  .inbox-view[data-view="detail"] .inbox-head > :not(.inbox-title) {
+    display: none;
+  }
+
+  .inbox-view[data-view="detail"] .inbox-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
