@@ -1,0 +1,224 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  NPM_CONFIG_FUND: "false"
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
+
+jobs:
+  # Decides which jobs a pull request needs, from the files it changes. Pushes to main and
+  # manual runs always run everything. Skipped jobs count as passed in the "CI passed" gate.
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      check: ${{ steps.filter.outputs.check }}
+      cli: ${{ steps.filter.outputs.cli }}
+      docs: ${{ steps.filter.outputs.docs }}
+      workflows: ${{ steps.filter.outputs.workflows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare changed files with each job's inputs
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set_all() {
+            for name in check cli docs workflows; do echo "$name=$1" >> "$GITHUB_OUTPUT"; done
+          }
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "Not a pull request: run everything."
+            set_all true
+            exit 0
+          fi
+          files="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          if [ -z "$files" ]; then
+            echo "No changed files found: run everything to be safe."
+            set_all true
+            exit 0
+          fi
+          echo "Changed files:"
+          while IFS= read -r changed; do echo "  $changed"; done <<< "$files"
+          matches() { echo "$files" | grep -Eq "$1" && echo true || echo false; }
+          # Anything that is not a docs page or a docs image can affect lint, types or tests.
+          # The CLI imports types from src/shared.
+          {
+            echo "check=$(echo "$files" | grep -Evq '^docs/.*\.(mdx|png|gif|jpg|jpeg|webp|svg)$' && echo true || echo false)"
+            echo "cli=$(matches '^(cli/|src/shared/|\.github/workflows/ci\.yml$)')"
+            echo "docs=$(matches '^(docs/|\.github/workflows/ci\.yml$)')"
+            echo "workflows=$(matches '^\.github/')"
+          } >> "$GITHUB_OUTPUT"
+
+  check:
+    name: Test (${{ matrix.os }}, node ${{ matrix.node }})
+    needs: changes
+    if: needs.changes.outputs.check == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The primary leg also runs the audits and the deploy dry run.
+          - { os: ubuntu-latest, node: 22, primary: true }
+          - { os: ubuntu-latest, node: 24, primary: false }
+          - { os: windows-latest, node: 22, primary: false }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Check dashboard bundle size
+        run: node scripts/check-bundle-size.mjs
+      # Blocks on vulnerabilities in shipped (production) dependencies only.
+      - name: Audit production dependencies
+        if: matrix.primary
+        run: npm audit --audit-level=high --omit=dev
+      # Build tooling advisories are reported but do not block unrelated changes.
+      - name: Audit all dependencies (informational)
+        if: matrix.primary
+        continue-on-error: true
+        run: npm audit --audit-level=high
+      - name: Dry-run deploy bundle
+        if: matrix.primary
+        shell: bash
+        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/weir-dry-run"
+
+  cli:
+    name: CLI (${{ matrix.os }}, node ${{ matrix.node }})
+    needs: changes
+    if: needs.changes.outputs.cli == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, node: 22 }
+          - { os: ubuntu-latest, node: 24 }
+          - { os: windows-latest, node: 22 }
+          - { os: macos-latest, node: 22 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: cli/package-lock.json
+      - run: npm --prefix cli ci
+      - run: npm --prefix cli run typecheck
+      - run: npm --prefix cli run build --if-present
+      - run: npm --prefix cli test
+      - name: Audit CLI production dependencies
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        run: npm --prefix cli audit --audit-level=high --omit=dev
+
+  docs:
+    name: Docs
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # Mintlify supports Node 20.17 to 24. The version is pinned so a new release cannot break CI.
+      - name: Validate docs config and pages
+        run: npx --yes mint@4.3.164 validate
+      - name: Check for broken links
+        run: npx --yes mint@4.3.164 broken-links
+
+  workflows:
+    name: Lint workflows
+    needs: changes
+    if: needs.changes.outputs.workflows == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+
+  commits:
+    name: Commit messages
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The local commit-msg hook can be skipped, so the same rule runs here.
+      - name: Check every commit in the pull request
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          status=0
+          for sha in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
+            git log -1 --format=%B "$sha" > "$RUNNER_TEMP/msg"
+            if ! node scripts/check-commit-msg.mjs "$RUNNER_TEMP/msg"; then
+              echo "::error::Commit $sha does not follow the commit message rule"
+              status=1
+            fi
+          done
+          exit "$status"
+
+  # One stable name to require in branch protection. It fails when any job it
+  # waits for failed or was cancelled, and passes when jobs were skipped.
+  ci-ok:
+    name: CI passed
+    if: always()
+    needs: [changes, check, cli, docs, workflows, commits]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every job to have passed or been skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::A required job finished as '$result'"; exit 1 ;;
+            esac
+          done
