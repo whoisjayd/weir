@@ -1,0 +1,87 @@
+.auth-page {
+  display: flex;
+  justify-content: center;
+  min-height: 100%;
+  padding: var(--sp-48) var(--sp-16);
+  overflow-y: auto;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-16);
+  width: 100%;
+  max-width: 420px;
+  height: fit-content;
+}
+
+.auth-wide {
+  max-width: 640px;
+}
+
+.auth-form h1 {
+  font-size: var(--fs-28);
+}
+
+.auth-lead {
+  color: var(--text-2);
+}
+
+.auth-lead strong {
+  color: var(--text);
+}
+
+.auth-form > .banner {
+  width: 100%;
+}
+
+.auth-token {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-4);
+  width: 100%;
+}
+
+.auth-token .field {
+  flex: 1;
+}
+
+.auth-block {
+  display: block;
+}
+
+.auth-help summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-height: var(--hit-min);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.auth-help p {
+  margin-top: var(--sp-8);
+  color: var(--text-2);
+}
+
+.setup-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+  width: 100%;
+  padding-left: var(--sp-24);
+  list-style: decimal;
+}
+
+.setup-steps li {
+  padding-left: var(--sp-4);
+}
+
+.setup-steps li::marker {
+  color: var(--text-2);
+}
+
+.setup-steps p {
+  margin-bottom: var(--sp-8);
+}
