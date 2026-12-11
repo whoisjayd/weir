@@ -1,0 +1,61 @@
+---
+title: Weir
+description: A webhook inbox you host yourself, in your own Cloudflare account, on the Free plan.
+---
+
+Weir gives you public URLs that accept webhooks. Every request is stored, shown live in a dashboard, and ready to inspect or replay.
+
+You run it yourself. It lives in your Cloudflare account, so the payloads never leave it. You need no server and no database, and the Free plan is enough.
+
+<Columns cols={3}>
+  <Card title="Deploy to Cloudflare" icon="cloud" href="https://deploy.workers.cloudflare.com/?url=https://github.com/whoisjayd/weir">
+    One button, your account, no server.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Capture your first webhook in about five minutes.
+  </Card>
+  <Card title="Source on GitHub" icon="github" href="https://github.com/whoisjayd/weir">
+    GPL-3.0-or-later. Star it, read it, fork it.
+  </Card>
+</Columns>
+
+<Frame>
+  <img src="/images/dashboard.png" alt="The Weir dashboard with a Stripe webhook open: the event list on the left and the JSON body as a collapsible tree on the right." />
+</Frame>
+
+The dashboard also works on a phone, with the list and the detail on separate screens.
+
+<Frame>
+  <img src="/images/mobile-event.png" alt="The dashboard on a 390 pixel wide screen showing one Stripe event with its JSON body." width="300" />
+</Frame>
+
+## What you can do
+
+- Create up to 20 inboxes. Each one accepts any method, sub-path and query string.
+- Watch requests arrive live. Open any one to see its JSON, raw body, headers and query values.
+- Filter by method, path or text. Copy a request as cURL or download it.
+- Replay a request to another URL, or forward live requests to `localhost` with the `weir` CLI.
+- Set a custom response per inbox, so senders get the status and body they expect.
+
+## What Weir does not do
+
+- It has no accounts. One admin token protects everything.
+- It sends no telemetry and loads no third-party assets. The only outside requests are replays to URLs you choose.
+- It does not keep events forever. You choose how long (1 to 30 days) and how many per inbox.
+
+## Where to go next
+
+<Columns cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Deploy Weir and capture your first webhook in about five minutes.
+  </Card>
+  <Card title="How Weir works" icon="book-open" href="/concepts">
+    Inboxes, the live feed, retention, replay and signed URLs.
+  </Card>
+  <Card title="Free plan limits" icon="gauge" href="/explanation/free-plan-limits">
+    What the Cloudflare Free plan allows and what happens at the limit.
+  </Card>
+  <Card title="Troubleshooting" icon="wrench" href="/troubleshooting">
+    Find your symptom and fix it.
+  </Card>
+</Columns>

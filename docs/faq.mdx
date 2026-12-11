@@ -1,0 +1,40 @@
+---
+title: FAQ
+description: Short answers to common questions.
+---
+
+<AccordionGroup>
+  <Accordion title="Does Weir cost anything?">
+    Weir runs on the Cloudflare Workers Free plan. If you hit a daily limit, requests fail until 00:00 UTC. You are not billed.
+  </Accordion>
+  <Accordion title="Where is my data stored?">
+    In SQLite databases inside Durable Objects in your own Cloudflare account. Weir has no other storage and sends nothing elsewhere.
+  </Accordion>
+  <Accordion title="Does Weir collect telemetry?">
+    No. It has no analytics, crash reporting, web fonts, CDNs or other third-party assets.
+  </Accordion>
+  <Accordion title="Can I have more than one user?">
+    No. There is one admin token. Anyone who has it has full access.
+  </Accordion>
+  <Accordion title="Can I use my own domain?">
+    Yes. Add a custom domain to the Worker in Cloudflare. Inbox URLs are tied to the token, not the host, so existing URLs keep working on the new host.
+  </Accordion>
+  <Accordion title="How long are events kept?">
+    7 days by default. Set `RETENTION_DAYS` between 1 and 30. Each inbox also keeps at most `MAX_EVENTS_PER_INBOX` events (500 by default).
+  </Accordion>
+  <Accordion title="Why was my large request cut off?">
+    Weir stores up to 256 KB of a body. The event is marked truncated and shows the original size.
+  </Accordion>
+  <Accordion title="Can I deliver webhooks to localhost?">
+    Yes, with the `weir` CLI. See [Forward to localhost](/guides/forward-to-localhost).
+  </Accordion>
+  <Accordion title="Does Weir verify webhook signatures?">
+    No. It records what arrives. Check signatures in your own app. Replay a stored event to test your app's check.
+  </Accordion>
+  <Accordion title="Should I use Weir in production?">
+    Weir is for development and debugging. It does not retry deliveries, transform events or guarantee delivery during an outage or a daily limit. For production event routing, use a service built for that.
+  </Accordion>
+  <Accordion title="How do I report a security problem?">
+    Privately, through GitHub. See the [security policy](https://github.com/whoisjayd/weir/blob/main/SECURITY.md).
+  </Accordion>
+</AccordionGroup>

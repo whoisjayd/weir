@@ -1,0 +1,66 @@
+---
+title: Troubleshooting
+description: Find your symptom and fix it.
+---
+
+## Deploy build failed
+
+Open the build log in Cloudflare and look for the first error.
+
+- **Durable Object or migration error.** Do not add `migrations` to `wrangler.jsonc`. Weir uses `exports`. See [Deploy contract](/explanation/deploy-contract).
+- **Build failed only on a branch other than main.** Turn off non-production branch builds in your Worker's build settings.
+- **Still failing.** Deploy by hand instead. See [Deploy Weir](/guides/deploy).
+
+## Every request returns 503 setup_required
+
+Every API and ingest call answers `503` with `setup_required`. The token is missing, shorter than 24 characters or still the placeholder.
+
+[Set the admin token](/guides/set-admin-token), then check `curl <YOUR_WORKER_URL>/healthz`. It should report `"setup": "ready"`.
+
+## Requests return 401
+
+The token is missing or wrong.
+
+- Copy the token again. Look for a trailing space or newline.
+- Check that you changed the token in the right Worker.
+- Send it as `Authorization: Bearer <ADMIN_TOKEN>`.
+
+## The dashboard says the daily limit is reached, or requests return 503 quota
+
+Your Cloudflare Free plan reached a daily limit. Requests fail until 00:00 UTC. The dashboard banner shows the reset time in your local time. Nothing is billed.
+
+After the reset, the error can take a while to clear. Wait and try again. To use less, lower the traffic to your inboxes, or see [Free plan limits](/explanation/free-plan-limits).
+
+## Old inbox URLs return 404 after the token changed
+
+Inbox ids are signed with a key made from the admin token. A new token invalidates every old URL. Your stored events are still there, but the old URLs no longer reach them.
+
+Create new inboxes and update your senders, or set the old token again. See [Set the admin token](/guides/set-admin-token).
+
+## No events arrive
+
+1. Check the address. It must be `<YOUR_WORKER_URL>/i/<INBOX_ID>`, not the dashboard address.
+2. Send a request with curl. See [Send a test request](/guides/send-test-request). If curl works, the sender is the problem.
+3. Look at the status: `404` means a wrong or old URL, `410` means the inbox was deleted, `429` means you passed 120 requests per minute, `503` means `setup_required` or `quota` (see the sections above).
+4. Preflight `OPTIONS` requests are answered but not stored. A browser sender may show one before the real request.
+5. Check retention. Events older than `RETENTION_DAYS` are removed.
+
+## The WebSocket keeps reconnecting
+
+The live feed sends your token in its first message. A wrong token closes the connection with code 4401, and the client tries again.
+
+- Sign out and sign in again.
+- If you sit behind a proxy or VPN that blocks WebSockets, the dashboard cannot stream. Reload the page to see new events.
+- A `503 quota` error also blocks the connection.
+
+## Replay is blocked
+
+`invalid_target` means the URL is not allowed. Replay needs a public `http` or `https` address with no username or password. It blocks `localhost`, `.local` names, private and loopback addresses, and the address of your own Weir.
+
+To deliver to your own computer, use [the CLI](/guides/forward-to-localhost).
+
+If replay says the target timed out, the target took longer than 10 seconds to answer.
+
+## Still stuck
+
+Open an issue at [github.com/whoisjayd/weir/issues](https://github.com/whoisjayd/weir/issues). Include the status code and error `code`. Leave out tokens and real payloads.

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "version": 2,
+  "theme": "mint",
+  "name": "Weir",
+  "description": "A webhook inbox you host yourself on the Cloudflare Workers Free plan.",
+  "logo": {
+    "light": "/images/logo.svg",
+    "dark": "/images/logo.svg",
+    "href": "https://useweir.cv"
+  },
+  "favicon": "/images/logo.svg",
+  "seo": {
+    "metatags": {
+      "canonical": "https://useweir.cv"
+    }
+  },
+  "navbar": {
+    "links": [{ "label": "GitHub", "href": "https://github.com/whoisjayd/weir" }],
+    "primary": {
+      "type": "button",
+      "label": "Deploy to Cloudflare",
+      "href": "https://deploy.workers.cloudflare.com/?url=https://github.com/whoisjayd/weir"
+    }
+  },
+  "colors": {
+    "primary": "#0f766e",
+    "light": "#2dd4bf",
+    "dark": "#0f766e"
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get started",
+        "pages": ["index", "quickstart"]
+      },
+      {
+        "group": "Guides",
+        "pages": [
+          "guides/deploy",
+          "guides/set-admin-token",
+          "guides/send-test-request",
+          "guides/forward-to-localhost",
+          "guides/custom-response",
+          "guides/update-your-copy",
+          "guides/uninstall"
+        ]
+      },
+      {
+        "group": "Concepts",
+        "pages": [
+          "concepts",
+          "explanation/architecture",
+          "explanation/security-model",
+          "explanation/free-plan-limits",
+          "explanation/deploy-contract"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "reference/http-api",
+          "reference/cli",
+          "reference/configuration",
+          "reference/limits",
+          "reference/live-feed-protocol",
+          "reference/header-masking"
+        ]
+      },
+      {
+        "group": "Help",
+        "pages": ["troubleshooting", "faq", "changelog"]
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/whoisjayd/weir"
+    }
+  }
+}

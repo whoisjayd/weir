@@ -1,0 +1,49 @@
+---
+title: Capture your first webhook
+description: Deploy Weir, sign in and see a request arrive live.
+---
+
+This takes about five minutes. You need a free Cloudflare account and a GitHub account.
+
+<Steps>
+  <Step title="Deploy to Cloudflare">
+    Press the button.
+
+    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/whoisjayd/weir)
+
+    Cloudflare copies the repository into your GitHub account and builds it.
+  </Step>
+  <Step title="Paste your admin token">
+    When Cloudflare asks for `ADMIN_TOKEN`, paste a long random value. Generate one on your machine:
+
+    ```sh
+    openssl rand -hex 24
+    ```
+
+    Save it in a password manager. You need it to sign in. See [Set the admin token](/guides/set-admin-token).
+  </Step>
+  <Step title="Open your dashboard">
+    When the deploy finishes, open the address Cloudflare shows, like `https://weir.<your-subdomain>.workers.dev`. Sign in with the token.
+  </Step>
+  <Step title="Create an inbox">
+    Choose **New inbox**, give it a name and copy its address. The address looks like `<YOUR_WORKER_URL>/i/<INBOX_ID>`.
+  </Step>
+  <Step title="Send one request">
+    ```sh
+    curl -X POST "<INBOX_URL>/hello?source=quickstart" \
+      -H "content-type: application/json" \
+      -d '{"message":"hello from curl"}'
+    ```
+
+    Weir answers with `200` and a small JSON acknowledgement. The `x-weir-event-id` header holds the event id.
+  </Step>
+  <Step title="Watch it arrive">
+    The request appears in the dashboard right away, without a refresh. Select it to see the body, headers and query values.
+  </Step>
+</Steps>
+
+## Next
+
+- Test from your own app: [Send a test request](/guides/send-test-request).
+- Receive webhooks on your laptop: [Forward to localhost](/guides/forward-to-localhost).
+- Something failed: [Troubleshooting](/troubleshooting).
