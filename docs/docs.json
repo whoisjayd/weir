@@ -12,7 +12,11 @@
   "favicon": "/images/logo.svg",
   "seo": {
     "metatags": {
-      "canonical": "https://useweir.cv"
+      "canonical": "https://useweir.cv",
+      "og:image": "https://useweir.cv/images/og.png",
+      "og:image:width": "1200",
+      "og:image:height": "630",
+      "twitter:image": "https://useweir.cv/images/og.png"
     }
   },
   "navbar": {
