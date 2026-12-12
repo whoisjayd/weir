@@ -1,135 +1,82 @@
 <div align="center">
 
-<img src="docs/images/logo.svg" alt="Weir logo" width="96" height="96">
+<img src="docs/images/logo.svg" alt="Weir logo" width="88" height="88">
 
-# Weir
+<h1>Weir</h1>
 
-**A webhook inbox that runs in your own Cloudflare account.**<br>
-Give Stripe, GitHub or any sender a URL. Read every request that arrives, replay it, or forward it to localhost.
+<h3>Your own webhook inbox, in your own Cloudflare account.</h3>
 
-<br>
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/whoisjayd/weir)
+Point Stripe, GitHub or any sender at a URL. Watch every request arrive, open it, replay it,<br>
+or forward it to your laptop. No server to run and nothing to pay on the Free plan.
 
 <br>
 
-<a href="https://github.com/whoisjayd/weir/actions/workflows/ci.yml"><img src="https://github.com/whoisjayd/weir/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a> <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-0f766e?style=flat-square" alt="License: GPL-3.0-or-later"> <img src="https://img.shields.io/badge/Cloudflare-Free%20plan-f38020?style=flat-square" alt="Runs on the Cloudflare Free plan"> <img src="https://img.shields.io/badge/telemetry-none-0f766e?style=flat-square" alt="No telemetry"> <img src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square" alt="TypeScript, strict mode">
+<a href="https://deploy.workers.cloudflare.com/?url=https://github.com/whoisjayd/weir"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare" height="36"></a>
 
 <br>
 
-[**Website**](https://useweir.cv) &nbsp;·&nbsp; [**Quick start**](#quick-start) &nbsp;·&nbsp; [**What you get**](#what-you-get) &nbsp;·&nbsp; [**CLI**](#forward-webhooks-to-localhost) &nbsp;·&nbsp; [**How it works**](#how-it-works) &nbsp;·&nbsp; [**Compare**](#how-weir-compares) &nbsp;·&nbsp; [**Docs**](docs/index.mdx)
+<a href="https://useweir.cv"><b>Website</b></a> &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="#features">Features</a> &nbsp;·&nbsp; <a href="#forward-to-localhost">CLI</a> &nbsp;·&nbsp; <a href="#how-it-works">How it works</a> &nbsp;·&nbsp; <a href="#how-weir-compares">Compare</a>
 
 <br>
 
-<img src="docs/images/demo.gif" alt="A 15 second tour of Weir: sign in, open an inbox, watch a Stripe, a GitHub and a ping request arrive live, open the Stripe event, reveal the masked stripe-signature header, and open Replay." width="900">
+<a href="https://github.com/whoisjayd/weir/actions/workflows/ci.yml"><img src="https://github.com/whoisjayd/weir/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+<a href="https://www.npmjs.com/package/weir-cli"><img src="https://img.shields.io/npm/v/weir-cli?style=flat-square&label=weir-cli&color=0f766e" alt="weir-cli on npm"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-0f766e?style=flat-square" alt="License: GPL-3.0-or-later"></a>
+<img src="https://img.shields.io/badge/telemetry-none-0f766e?style=flat-square" alt="No telemetry">
 
-<sub>Three requests arrive live, then the Stripe event is opened and its masked signature header is revealed. Recorded on a local run with made-up payloads.</sub>
+<br><br>
+
+<img src="docs/images/demo.gif" alt="A 15 second tour of Weir: create an inbox, watch a Stripe, a GitHub and a ping request arrive live, open the Stripe event, reveal the masked stripe-signature header, and open Replay." width="920">
 
 </div>
 
-<br>
+## Why Weir
 
-Weir is one Cloudflare Worker, two SQLite-backed Durable Objects and a React dashboard served as static assets. You deploy it to your own account, set one secret, and get a URL per inbox: `https://<your-worker>/i/<id>.<signature>`.
+Debugging a webhook usually means pasting your payloads into someone else's website, or keeping a tunnel and a server alive. Weir is a third option: a private inbox that you deploy once and leave running.
 
-Every request sent to that URL is stored with its method, path, query string, headers and body (the first 256 KB). It shows up in the dashboard, over a WebSocket, as it arrives. There is no server to keep running, no database to provision, no sign-up, and nothing to pay as long as you stay inside the Workers Free plan.
-
-Weir **receives** webhooks. It does not retry, queue, transform or guarantee delivery. [What Weir is not](#what-weir-is-not) lists the rest.
-
-**Why not the others?** webhook.site you rent, webhook-tester you run on a machine, Hookdeck is a delivery platform. Weir is one you deploy once into a Cloudflare account you already have, and it costs nothing while you stay on the Free plan. [The comparison](#how-weir-compares) has the details.
-
-## Three ideas
-
-You need only three terms to use Weir.
-
-- **An inbox** is one URL that collects requests. You make one per sender or per project. You can have 20.
-- **An event** is one request that reached an inbox: method, path, query, headers and the first 256 KB of the body.
-- **A signed id** is the `<22 characters>.<22 characters>` part of the inbox URL. The second half is an HMAC of the first, made with a key derived from your `ADMIN_TOKEN`. A URL someone guessed fails the check and gets `404` before any storage is touched. Anyone holding the URL can send to the inbox, but only the admin token reads from it.
-
-## Quick start
-
-1. Press **Deploy to Cloudflare** above and sign in. If the button fails, [deploy by hand](docs/guides/deploy.mdx): clone, `npm ci`, `npx wrangler login`, `npm run build`, `npm run deploy`, then `npx wrangler secret put ADMIN_TOKEN`.
-2. When asked for `ADMIN_TOKEN`, paste a random string of at least 24 characters. `openssl rand -hex 24` makes one.
-3. Open the address Cloudflare gives you, sign in with that token, and create an inbox.
-4. Copy the inbox URL and send it a request:
-
-```sh
-curl -i -X POST "<INBOX_URL>/hello?source=readme" \
-  -H "content-type: application/json" \
-  -d '{"message":"hello from curl"}'
-```
-
-You get `200` back with an `x-weir-event-id` header, and the request is in the dashboard within a moment.
-
-<details>
-<summary><b>Deploy by hand instead</b></summary>
-
-<br>
-
-You need Node.js 22 or newer and a Cloudflare account.
-
-```sh
-git clone https://github.com/whoisjayd/weir.git
-cd weir
-npm ci
-npx wrangler login
-npm run build
-npm run deploy
-npx wrangler secret put ADMIN_TOKEN
-```
-
-Deploy first, then set the token. Until the token is set, every API and ingest call answers `503 setup_required`, and `GET /healthz` reports `"setup": "setup_required"`. More in the [deploy guide](docs/guides/deploy.mdx).
-
-</details>
-
-### What do you want to do?
-
-| I want to...                                | Do this                                                                                  |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| See what Stripe or GitHub really sends      | Paste the inbox URL into their webhook settings, trigger a test event, open it           |
-| Check a signature header without leaking it | Open the Headers tab. `stripe-signature` and friends show as dots until you press Reveal |
-| Make a sender think the call succeeded      | Inbox, **Response**: set the status, content type and body it gets back                  |
-| Re-send a stored event to my staging server | Open the event, **Replay**, enter the URL                                                |
-| Develop a handler on my laptop              | `weir forward <inbox> --to http://localhost:3000/webhooks`                               |
-| Reproduce a request in a terminal           | Press `c` on an event to copy it as a `curl` command                                     |
-| Script against my events                    | `weir events <inbox> --json`, or the [HTTP API](docs/reference/http-api.mdx)             |
-
-## What you get
-
-### What is stored for each request
-
-| Field        | Detail                                                                                                          |
-| ------------ | --------------------------------------------------------------------------------------------------------------- |
-| Method, path | Any method. `OPTIONS` preflights are answered but not stored.                                                   |
-| Query string | Kept as sent, including a bare `?`.                                                                             |
-| Headers      | All of them except `cf-*`, `x-forwarded-*` and `x-real-ip`, which describe Cloudflare's edge, not the sender.   |
-| Body         | The first 256 KB. A larger body is cut and the event is marked truncated. It is never parsed as JSON on ingest. |
-| Size, time   | Body size in bytes and the arrival time.                                                                        |
-
-Events older than `RETENTION_DAYS` (default 7) are deleted by a daily cleanup. Each inbox keeps at most `MAX_EVENTS_PER_INBOX` events (default 500).
-
-### In the dashboard
-
-- **Live feed.** New events appear over a WebSocket, newest first, with a status light that shows when it is reconnecting.
-- **Body view.** JSON as a collapsible tree, or raw text. Very deep or very large JSON falls back to raw text so the tab never freezes.
-- **Header masking.** The values of `authorization`, `cookie`, `x-api-key`, `stripe-signature`, `x-hub-signature-256`, `x-slack-signature` and nine more are shown as dots until you press Reveal. This is display only: the stored value is real. See [header masking](docs/reference/header-masking.mdx).
-- **Replay.** Send a stored event to any public `http` or `https` URL (10 seconds, 10 replays a minute per inbox). The status and the first 2 KB of the answer are kept as a history. Localhost, private ranges and your own Weir are refused.
-- **Custom response.** Per inbox, choose the status (200 to 599), content type and body (up to 4 KB) that senders get back, for senders that check the answer.
-- **Copy as cURL.** Turns a stored request into a runnable `curl` command.
-- **Filter.** Search by method, path or query.
-- **Themes and phones.** Dark and light, and a layout that works at 390 px wide.
-
-<div align="center">
 <table>
   <tr>
-    <td width="50%" align="center"><img src="docs/images/headers.png" alt="The Headers tab: authorization and stripe-signature show as dots, with a Reveal 2 sensitive values button."></td>
-    <td width="50%" align="center"><img src="docs/images/replay.png" alt="The Replay tab of an event, with a target URL field and a history of earlier replays."></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Sensitive headers stay masked</b> until you reveal them.</sub></td>
-    <td align="center"><sub><b>Replay</b> a stored request and keep the answers.</sub></td>
+    <td width="33%" valign="top"><h4>Yours</h4>Payloads stay in your Cloudflare account. No sign-up, no analytics, no third-party assets.</td>
+    <td width="33%" valign="top"><h4>Free to run</h4>Built to fit the Workers Free plan. At a daily limit it pauses until 00:00 UTC. It never sends a bill.</td>
+    <td width="33%" valign="top"><h4>Always on</h4>No process to restart and no database to manage. The URL works while your laptop is closed.</td>
   </tr>
 </table>
-</div>
+
+## Features
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/dashboard.png" alt="The dashboard with a Stripe event open: the event list on the left and the JSON body as a tree on the right.">
+      <h4>Live inbox</h4>
+      Requests appear the moment they arrive, with the body as a collapsible JSON tree or raw text. Filter by method, path or text.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/headers.png" alt="The Headers tab: authorization and stripe-signature show as dots, with a reveal button.">
+      <h4>Safe to screen share</h4>
+      Signatures, tokens and cookies stay masked until you reveal them. Copy any request as a <code>curl</code> command.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/replay.png" alt="The Replay tab with a target URL field and a history of earlier replays.">
+      <h4>Replay</h4>
+      Send a stored request to any public URL and keep the status and response. Private and local addresses are refused.
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src="docs/images/mobile-event.png" alt="The dashboard on a phone showing one Stripe event." width="190">
+      <h4 align="left">Works on your phone</h4>
+      <p align="left">Check what a sender did from anywhere, in light or dark.</p>
+    </td>
+  </tr>
+</table>
+
+Also in the box:
+
+- **Custom responses.** Choose the status, content type and body each sender gets back.
+- **Signed inbox URLs.** A guessed URL gets a `404` before any storage is touched.
+- **Up to 20 inboxes**, one for each sender or project, with automatic cleanup after 1 to 30 days.
+- **An HTTP API and a live WebSocket feed** for your own scripts and tools.
 
 <details>
 <summary><b>Keyboard shortcuts</b></summary>
@@ -148,21 +95,53 @@ Events older than `RETENTION_DAYS` (default 7) are deleted by a daily cleanup. E
 
 </details>
 
-### What Weir is not
+## Quick start
 
-- **Not a delivery service.** It does not retry, queue or fan out. If your sender needs a reliable receiver, use Weir to debug the payload and something else to run production.
-- **Not unlimited.** 20 inboxes, 120 requests a minute per inbox, and the Free plan's daily limits. See [Free plan limits](#free-plan-limits).
-- **Not multi-user.** One admin token gives full access to every inbox. There are no accounts, roles or teams.
-- **Not a permanent archive.** Events are deleted after 1 to 30 days and when an inbox passes its cap.
-- **Not for secrets you cannot lose.** Payloads and headers, including any signatures and tokens senders include, are stored in plain form in your account.
+**1. Deploy.** Press **Deploy to Cloudflare**, sign in, and set `ADMIN_TOKEN` to a random string of at least 24 characters (`openssl rand -hex 24` makes one).
 
-## Forward webhooks to localhost
+> [!NOTE]
+> The button failed in one of our attempts. If it fails for you, [deploy by hand](docs/guides/deploy.mdx). It takes a few minutes and is the tested path.
 
-Cloudflare cannot reach your laptop, so the `weir` CLI does it. It watches an inbox over the live feed and posts each new request to a URL on your machine, in order. It needs Node.js 22 or newer and has no runtime dependencies.
+<details>
+<summary><b>Deploy by hand</b></summary>
+
+<br>
+
+You need Node.js 22 or newer and a Cloudflare account.
 
 ```sh
+git clone https://github.com/whoisjayd/weir.git
+cd weir
+npm ci
+npx wrangler login
+npm run build
+npm run deploy
+npx wrangler secret put ADMIN_TOKEN
+```
+
+Until the token is set, every API and ingest call answers `503 setup_required`.
+
+</details>
+
+**2. Create an inbox.** Open your Worker's address, sign in with the token and name your first inbox.
+
+**3. Send it something.**
+
+```sh
+curl -X POST "<INBOX_URL>/hello?source=readme" \
+  -H "content-type: application/json" \
+  -d '{"message":"hello from curl"}'
+```
+
+It is in your dashboard before you switch windows. Now paste the same URL into Stripe, GitHub or whatever you are debugging.
+
+## Forward to localhost
+
+Cloudflare cannot reach your laptop, so the CLI brings the webhooks to you, live and in order.
+
+```sh
+npm install -g weir-cli
 weir login --url <YOUR_WORKER_URL>
-weir inboxes
 weir forward <INBOX_ID> --to http://localhost:3000/webhooks
 ```
 
@@ -174,34 +153,11 @@ weir forward <INBOX_ID> --to http://localhost:3000/webhooks
 | `weir tail <inbox>`                                 | Prints events as they arrive                          |
 | `weir forward <inbox> --to <url> [--preserve-path]` | Sends each new event to `<url>`                       |
 
-Real output from a local run, after three test requests:
-
-```text
-$ weir events <INBOX_ID>
-ID               TIME                 METHOD  PATH       TYPE               SIZE
-00mxj1hx69-0000  2026-12-11 19:16:40  GET     /ping?so…  -                   0 B
-00mxj1hvzc-0000  2026-12-11 19:16:38  POST    /github    application/json  138 B
-00mxj1husi-0000  2026-12-11 19:16:37  POST    /stripe    application/json  142 B
-```
-
-Long values are cut to the terminal width; `--json` prints everything.
-
-The token is never a command-line flag, so it stays out of your shell history and process list. A saved token is only ever sent to the address it was issued for, and `forward` refuses a target that points back at your Weir. Global flags are `--json`, `--plain`, `--no-color`, `-q`, `-v` and `--url`. Exit codes are fixed (`0` ok, `2` usage, `3` auth, `4` network, `5` not found, `6` rate limited, `130` Ctrl+C). See the [CLI reference](docs/reference/cli.mdx).
-
-<details>
-<summary><b>Install the CLI</b></summary>
-
-<br>
-
-It needs Node.js 22 or newer:
-
-```sh
-npm install -g weir-cli
-```
-
-</details>
+Every command takes `--json` for scripts, exit codes are stable, and the token is never a command-line flag. See the [CLI reference](docs/reference/cli.mdx).
 
 ## How it works
+
+One Worker, two SQLite-backed Durable Objects and a static dashboard.
 
 ```mermaid
 flowchart LR
@@ -230,7 +186,10 @@ flowchart LR
   C -- "forward" --> L
 ```
 
-One webhook, step by step:
+<details>
+<summary><b>One webhook, step by step</b></summary>
+
+<br>
 
 ```mermaid
 sequenceDiagram
@@ -254,22 +213,9 @@ sequenceDiagram
   end
 ```
 
-- **Inbox ids are signed.** The Worker checks the signature before it touches any storage, so a guessed URL costs a `404` and nothing else. Changing the admin token invalidates every old URL.
-- **One Durable Object per inbox.** It stores the event in its own SQLite database, applies the rate limit, pushes the event to open WebSockets and runs the daily cleanup. Inboxes cannot see each other.
-- **One registry object.** It holds the inbox list so the dashboard does not have to wake every inbox. Inboxes report their counts to it about once a minute.
-- **Writes are budgeted.** The Free plan allows 100,000 Durable Object rows written a day, and deletes and alarms count. A normal request writes one row, and old events are trimmed in batches instead of on every insert.
+</details>
 
-The request-by-request sequences, the data model, the write budget and the numbered rules that must keep holding are in [ARCHITECTURE.md](ARCHITECTURE.md).
-
-## Configuration
-
-Three settings, all on the Worker. Details in [Configuration](docs/reference/configuration.mdx).
-
-| Name                   | Required | Default | Allowed                                      |
-| ---------------------- | -------- | ------- | -------------------------------------------- |
-| `ADMIN_TOKEN`          | Yes      | None    | At least 24 characters. Set it as a secret.  |
-| `RETENTION_DAYS`       | No       | 7       | 1 to 30. Out-of-range values are clamped.    |
-| `MAX_EVENTS_PER_INBOX` | No       | 500     | 50 to 2000. Out-of-range values are clamped. |
+Each inbox is its own Durable Object, so inboxes cannot see each other. The signature is checked before any storage is touched, and a normal request writes a single row. [ARCHITECTURE.md](ARCHITECTURE.md) has the sequences, data model and write budget.
 
 ## How Weir compares
 
@@ -285,9 +231,23 @@ Three settings, all on the Worker. Details in [Configuration](docs/reference/con
 
 **Pick something else when:** you want zero setup ([webhook.site](https://webhook.site)), you need retries and production delivery ([Hookdeck](https://hookdeck.com)), or you would rather run one binary yourself ([webhook-tester](https://github.com/tarampampam/webhook-tester)).
 
-## Free plan limits
+## Good to know
 
-Weir is built to fit inside the Cloudflare Workers Free plan. When a daily limit is reached it answers `503 quota`, shows a banner with the reset time in your local time, and waits. It never bills you.
+Weir **receives** webhooks. It is a debugging inbox, not a delivery service: it does not retry, queue or fan out. One admin token opens every inbox, so it is made for one person or a team that shares a secret. Payloads are stored unencrypted by Weir in your account until they expire.
+
+<details>
+<summary><b>Limits</b></summary>
+
+<br>
+
+| Limit                 | Value                               |
+| --------------------- | ----------------------------------- |
+| Inboxes               | 20                                  |
+| Requests per inbox    | 120 a minute, then `429`            |
+| Stored body           | 256 KB, larger bodies are truncated |
+| Replays per inbox     | 10 a minute                         |
+| Events kept per inbox | 50 to 2,000 (default 500)           |
+| Retention             | 1 to 30 days (default 7)            |
 
 | Cloudflare Free plan limit  | Amount           | What Weir does                                        |
 | --------------------------- | ---------------- | ----------------------------------------------------- |
@@ -298,20 +258,41 @@ Weir is built to fit inside the Cloudflare Workers Free plan. When a daily limit
 | Storage                     | 5 GB per account | Trims old events when an inbox passes its cap.        |
 | CPU time                    | 10 ms a request  | Ingest does no JSON parsing and no heavy work.        |
 
-Weir adds its own limits: 20 inboxes (`409 limit_reached` after that), 120 ingested requests a minute per inbox (`429 rate_limited` with `Retry-After`), 256 KB stored per body, and 10 replays a minute per inbox. The daily reset is 00:00 UTC, and the quota error can linger 20 to 35 minutes after. See [Limits](docs/reference/limits.mdx) and [Free plan limits](docs/explanation/free-plan-limits.mdx).
+See [Limits](docs/reference/limits.mdx) and [Free plan limits](docs/explanation/free-plan-limits.mdx).
 
-## Security and privacy
+</details>
 
-- Payloads, including any secrets senders put in headers, are stored in your Cloudflare account for the retention period.
-- Anyone with the admin token has full access. Anyone with an inbox URL can send to that inbox but cannot read from it.
-- The token travels only in an `Authorization` header or the first WebSocket message, never in a URL. The WebSocket must authenticate within 5 seconds or it is closed with code 4401.
+<details>
+<summary><b>Configuration</b></summary>
+
+<br>
+
+| Name                   | Required | Default | Allowed                |
+| ---------------------- | -------- | ------- | ---------------------- |
+| `ADMIN_TOKEN`          | Yes      | None    | At least 24 characters |
+| `RETENTION_DAYS`       | No       | 7       | 1 to 30                |
+| `MAX_EVENTS_PER_INBOX` | No       | 500     | 50 to 2000             |
+
+</details>
+
+<details>
+<summary><b>Security</b></summary>
+
+<br>
+
+- The token travels only in an `Authorization` header or the first WebSocket message, never in a URL.
+- Anyone with an inbox URL can send to that inbox but cannot read from it. Changing the admin token invalidates every inbox URL.
 - Replay refuses private, loopback and link-local targets and never follows redirects. A Worker cannot check for DNS rebinding, so replay only to targets you trust.
-- The dashboard never uses `dangerouslySetInnerHTML`, and event bodies are shown as text.
-- No telemetry, no analytics, no web fonts, no CDNs. The only outside requests Weir makes are replays to URLs you choose.
+- Event bodies are shown as text. No telemetry, web fonts or CDNs.
 
-Read the [security model](docs/explanation/security-model.mdx). To report a vulnerability, see [SECURITY.md](SECURITY.md).
+Read the [security model](docs/explanation/security-model.mdx). Report a vulnerability through [SECURITY.md](SECURITY.md).
 
-## Tested
+</details>
+
+<details>
+<summary><b>What has been tested</b></summary>
+
+<br>
 
 Run on the code in this repository before release:
 
@@ -340,32 +321,38 @@ Two things to know:
 - The Deploy to Cloudflare button failed in one attempt with `response missing default_environment.script`, and the cause is not confirmed. Deploying by hand works and is the tested path.
 - A socket that never signs in is refused after 5 seconds, but its close can reach the client about 10 seconds later.
 
-## The name
+</details>
 
-A weir is a low dam across a river. Water still flows over it, but you can measure what passes. Weir does that for webhooks: everything gets through, and you can see all of it.
+<details>
+<summary><b>Update or remove your copy</b></summary>
 
-## Project layout
+<br>
 
-```text
-src/shared/       Limits, header names, routes and the wire types shared by Worker, dashboard and CLI
-src/worker/       The Worker
-  index.ts          Router: /healthz, /api, /i, /ws, then static assets
-  api/              Control plane routes and the public ingest route
-  ingest/           Streaming, size-bounded request capture
-  inbox/            Inbox Durable Object: events, replays, settings, alarm
-  registry/         Registry Durable Object: the inbox list
-  limits/           Rate limit, env-driven quotas, Cloudflare quota error handling
-  auth/             Admin token checks and signed inbox ids
-  replay/           Replay executor and the target validator
-  live/             WebSocket upgrade and the live feed
-src/client/       React dashboard, one folder per feature
-cli/              The weir CLI: own package.json, one bundled file, no runtime dependencies
-tests/            node (pure code), worker (workerd, real Durable Objects)
-docs/             The Mintlify documentation site and README images
-scripts/          Bundle-size check, load script, commit message hook
+The Deploy button makes a copy of the repository, not a fork. To update it:
+
+```sh
+git remote add upstream https://github.com/whoisjayd/weir.git
+git fetch upstream
+git merge upstream/main
+git push origin main
 ```
 
-## Develop
+To remove Weir, delete the Worker in the Cloudflare dashboard. See [Uninstall](docs/guides/uninstall.mdx).
+
+</details>
+
+## Documentation
+
+Everything is at **[useweir.cv](https://useweir.cv)**: [quickstart](https://useweir.cv/quickstart), [HTTP API](https://useweir.cv/reference/http-api), [CLI](https://useweir.cv/reference/cli), [troubleshooting](https://useweir.cv/troubleshooting), [FAQ](https://useweir.cv/faq) and [llms.txt](https://useweir.cv/llms.txt) for AI agents.
+
+## Contributing
+
+Pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), and [AGENTS.md](AGENTS.md) if you use a coding agent. This project follows a [code of conduct](CODE_OF_CONDUCT.md), and the [changelog](CHANGELOG.md) lists what changed.
+
+<details>
+<summary><b>Develop locally</b></summary>
+
+<br>
 
 ```sh
 npm ci
@@ -386,71 +373,37 @@ npx wrangler dev --port 8794
 
 `npm run dev` starts Vite for the dashboard only. For the whole app use `wrangler dev` after a build.
 
-## Maintain your copy
+```text
+src/shared/ Limits, header names, routes and the wire types shared by Worker, dashboard and CLI
+src/worker/ The Worker
+index.ts Router: /healthz, /api, /i, /ws, then static assets
+api/ Control plane routes and the public ingest route
+ingest/ Streaming, size-bounded request capture
+inbox/ Inbox Durable Object: events, replays, settings, alarm
+registry/ Registry Durable Object: the inbox list
+limits/ Rate limit, env-driven quotas, Cloudflare quota error handling
+auth/ Admin token checks and signed inbox ids
+replay/ Replay executor and the target validator
+live/ WebSocket upgrade and the live feed
+src/client/ React dashboard, one folder per feature
+cli/ The weir CLI: own package.json, one bundled file, no runtime dependencies
+tests/ node (pure code), worker (workerd, real Durable Objects)
+docs/ The Mintlify documentation site and README images
+scripts/ Bundle-size check, load script, commit message hook
 
-<details>
-<summary><b>Update</b></summary>
-
-<br>
-
-The Deploy button makes a copy of the repository, not a fork. To update it, add this repository as `upstream`, merge and push:
-
-```sh
-git remote add upstream https://github.com/whoisjayd/weir.git
-git fetch upstream
-git merge upstream/main
-git push origin main
 ```
 
 </details>
 
-<details>
-<summary><b>Uninstall</b></summary>
-
-<br>
-
-Delete the Worker in the Cloudflare dashboard, check that no Weir Durable Object namespaces remain, and delete your copy of the repository. Stored events are removed with the Worker's data. See [Uninstall](docs/guides/uninstall.mdx).
-
-</details>
-
-<details>
-<summary><b>Troubleshooting</b></summary>
-
-<br>
-
-| Symptom                                 | Likely cause                                                                  |
-| --------------------------------------- | ----------------------------------------------------------------------------- |
-| Every call returns `503 setup_required` | `ADMIN_TOKEN` is missing, shorter than 24 characters or still the placeholder |
-| `401`                                   | Wrong or missing token. Check for a trailing space or newline                 |
-| `503 quota`                             | A Free plan daily limit was reached. It clears after 00:00 UTC                |
-| Old inbox URLs return `404`             | The admin token changed, which invalidates every signed id                    |
-| `429`                                   | More than 120 requests a minute to one inbox                                  |
-| `410`                                   | The inbox was deleted                                                         |
-| Replay says `invalid_target`            | The target is not a public `http` or `https` URL                              |
-
-The full list is in [Troubleshooting](docs/troubleshooting.mdx).
-
-</details>
-
-## Documentation
-
-|                                                  |                                                                                  |
-| ------------------------------------------------ | -------------------------------------------------------------------------------- |
-| [Quickstart](docs/quickstart.mdx)                | The same steps with more detail                                                  |
-| [Guides](docs/guides/deploy.mdx)                 | Deploy, set the token, custom responses, forward to localhost, update, uninstall |
-| [Reference](docs/reference/http-api.mdx)         | HTTP API, CLI, configuration, header masking, live feed protocol                 |
-| [Explanation](docs/explanation/architecture.mdx) | Architecture, security model, free plan limits, the deploy contract              |
-| [FAQ](docs/faq.mdx)                              | Short answers to common questions                                                |
-| [llms.txt](docs/llms.txt)                        | A summary of Weir and its API for AI agents and tools                            |
-
-The docs site is built with Mintlify. Preview it with `npx mint dev` from `docs/`, using Node 20.17 to 24.
-
-## Contributing
-
-Pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and [AGENTS.md](AGENTS.md) if you use a coding agent. This project follows the [code of conduct](CODE_OF_CONDUCT.md). See the [changelog](CHANGELOG.md) for what changed.
+The name: a weir is a low dam across a river. Water still flows over it, and you can measure everything that passes.
 
 <div align="center">
+
+<br>
+
+**If Weir saves you a debugging session, a star helps others find it.**
 
 [GPL-3.0-or-later](LICENSE) © Jaydeep Solanki
 
 </div>
+```
