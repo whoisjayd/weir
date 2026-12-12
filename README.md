@@ -47,7 +47,7 @@ You need only three terms to use Weir.
 
 ## Quick start
 
-1. Press **Deploy to Cloudflare** above and sign in.
+1. Press **Deploy to Cloudflare** above and sign in. If the button fails, [deploy by hand](docs/guides/deploy.mdx): clone, `npm ci`, `npx wrangler login`, `npm run build`, `npm run deploy`, then `npx wrangler secret put ADMIN_TOKEN`.
 2. When asked for `ADMIN_TOKEN`, paste a random string of at least 24 characters. `openssl rand -hex 24` makes one.
 3. Open the address Cloudflare gives you, sign in with that token, and create an inbox.
 4. Copy the inbox URL and send it a request:
@@ -321,11 +321,24 @@ Run on the code in this repository before release:
 | CLI tests             | 88 tests, 86 pass, 2 skipped on Windows (Ctrl+C and file permissions)                                                      |
 | Static checks         | Biome and `tsc` strict, `npm audit --omit=dev` finds 0 vulnerabilities                                                     |
 | Deploy                | `wrangler deploy --dry-run` succeeds (58 KiB, 3 bindings)                                                                  |
-| Bundle                | Dashboard 93.5 KiB gzipped against a 250 KiB budget                                                                        |
+| Bundle                | Dashboard 91.0 KiB gzipped against a 250 KiB budget                                                                        |
 | Load                  | On `wrangler dev` on one machine: 200 of 200 requests accepted and received live, 0 out of order, p50 9.9 ms, p95 12.0 ms  |
 | Accessibility         | axe scans found 0 violations on sign-in, list, body, headers, replay, settings, shortcuts, light theme and a 390 px layout |
 
-**Not verified yet.** Treat these as open: the Deploy to Cloudflare button has not been run on a fresh account, so the by-hand steps are the tested path. The 5-second WebSocket sign-in deadline fires about 10 seconds late under `wrangler dev`, so it has not been confirmed on a deployed Worker (a late sign-in is still rejected).
+Checked on a deployed Worker in December 2026:
+
+| What                      | Result                                                                                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| API, ingest and live feed | Every method, sub-paths, the 256 KB cut, custom responses, pagination, rate limits, the 20 inbox cap, clear and delete all behaved as documented |
+| Replay                    | A public target records its status. Localhost, private and metadata addresses, other schemes and Weir itself are refused                         |
+| Dashboard                 | Sign-in, live events, header masking, replay, filtering, custom response, clear, delete and a phone-width layout, in Edge                        |
+| CLI                       | `weir-cli` 0.1.0 from npm: `login`, `inboxes`, `events`, `tail` and `forward`                                                                    |
+| Load                      | 200 requests at 20 a second: 200 accepted and 200 received live, p50 92 ms, p95 487 ms to the live feed                                          |
+
+Two things to know:
+
+- The Deploy to Cloudflare button failed in one attempt with `response missing default_environment.script`, and the cause is not confirmed. Deploying by hand works and is the tested path.
+- A socket that never signs in is refused after 5 seconds, but its close can reach the client about 10 seconds later.
 
 ## The name
 

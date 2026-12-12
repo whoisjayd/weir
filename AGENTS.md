@@ -102,8 +102,8 @@ TypeScript 7 (strict, `noUncheckedIndexedAccess`), Biome 2 for lint and format, 
 
 - Biome moves a `biome-ignore` comment away from its line when it reflows code; re-check diagnostics after `npm run format`.
 - Windows cannot deliver SIGINT to a child process, so the CLI SIGINT test only runs on POSIX; permission-mode tests are skipped on Windows too.
-- `wrangler dev` (miniflare) fires the 5 s WebSocket auth alarm late (about 15 s); the worker still rejects a late auth message. Confirm on a deployed Worker.
+- A close sent from the 5 s WebSocket auth alarm reaches the client at about 15 s, both in `wrangler dev` and deployed. The alarm itself fires on time (seen in `wrangler tail`), a frame sent from it arrives at once, and late auth is ignored. Closes sent while handling a message are immediate.
 - Dashboard JSON trees are capped (depth 48, 5000 nodes); beyond that the body shows as raw text. A 120 KB nested array once froze the tab.
 - Messages shown by the CLI are stripped of terminal escapes and bidi marks (`sanitize`); keep new output paths going through `Ui`.
 - A stored CLI token is bound to the origin it was issued for; a `.weir.json` in a cloned repo must never redirect it.
-- The Deploy button's support for the declarative `exports` field is unverified. A human must test it on a fresh Cloudflare account before release.
+- The Deploy button failed once with `response missing default_environment.script`; `wrangler deploy` of the same commit worked, `exports` included. Whether the button supports `exports` is still unconfirmed.
