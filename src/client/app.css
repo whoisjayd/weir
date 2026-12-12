@@ -103,6 +103,11 @@
   min-width: 0;
 }
 
+/* The URL truncates, so the button beside it must keep its own width. */
+.inbox-ingest .btn {
+  flex: none;
+}
+
 .inbox-ingest code {
   min-width: 0;
   overflow: hidden;
