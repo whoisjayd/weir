@@ -17,7 +17,7 @@ The token is not sent in the URL. Send it as the first message.
 { "type": "auth", "token": "<ADMIN_TOKEN>" }
 ```
 
-Send this within 5 seconds of connecting. Clients may also send the text `ping`. The server answers `pong`.
+Send this within 5 seconds of connecting. After that the server refuses it, though the close can reach your client about 10 seconds later. Clients may also send the text `ping`. The server answers `pong`.
 
 ## Messages from the server
 

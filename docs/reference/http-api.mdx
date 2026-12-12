@@ -29,7 +29,7 @@ When the token is missing, too short or still the placeholder, `setup` is `setup
 
 ### `GET /api/auth/verify`
 
-Checks a token. Answers `200` when it is valid and `401` when it is not.
+Checks a token. Answers `200` with `{ "ok": true, "limits": {...} }` when it is valid and `401` when it is not.
 
 ## Inboxes
 
@@ -41,7 +41,7 @@ Lists inboxes.
 curl -H "authorization: Bearer <ADMIN_TOKEN>" <YOUR_WORKER_URL>/api/inboxes
 ```
 
-Each inbox has `id`, `name`, `createdAt`, `lastEventAt` (or `null`) and `approxCount`. The response also includes the current limits.
+The answer is `{ "inboxes": [...], "limits": {...} }`. Each inbox has `id`, `name`, `createdAt`, `lastEventAt` (or `null`) and `approxCount`, which is refreshed about once a minute.
 
 ### `POST /api/inboxes`
 
@@ -54,15 +54,15 @@ curl -X POST <YOUR_WORKER_URL>/api/inboxes \
   -d '{"name":"stripe test"}'
 ```
 
-The inbox address is `<YOUR_WORKER_URL>/i/<id>`. Answers `409 limit_reached` when you already have 20 inboxes.
+Answers `201` with `{ "inbox": {...} }`. The inbox address is `<YOUR_WORKER_URL>/i/<id>`. Answers `409 limit_reached` when you already have 20 inboxes.
 
 ### `GET /api/inboxes/:id`
 
-Returns one inbox: `id`, `name`, `createdAt`, `deleted`, its `response` setting, `retentionDays` and `maxEventsPerInbox`.
+Returns `{ "inbox": {...} }` with `id`, `name`, `createdAt`, `deleted`, its `response` setting, `retentionDays` and `maxEventsPerInbox`.
 
 ### `PATCH /api/inboxes/:id`
 
-Renames an inbox with `{"name": "new name"}`.
+Renames an inbox with `{"name": "new name"}` and returns `{ "inbox": {...} }`.
 
 ### `PATCH /api/inboxes/:id/response`
 
@@ -72,7 +72,7 @@ Sets the custom response. See [Set a custom response](/guides/custom-response).
 { "status": 200, "contentType": "text/plain", "body": "ok" }
 ```
 
-`status` is 200 to 599. `body` is up to 4 KB, or `null` for the default acknowledgement.
+`status` is 200 to 599. `body` is up to 4 KB, or `null` for the default acknowledgement. The answer is `{ "response": {...} }`.
 
 ### `DELETE /api/inboxes/:id`
 
@@ -116,7 +116,7 @@ curl -H "authorization: Bearer <ADMIN_TOKEN>" \
 
 ### `GET /api/inboxes/:id/events/:eid`
 
-Returns one event with `headers` (an object), `body` and `bodyEncoding` (`text` or `base64`) in addition to the fields above. Sensitive headers are returned in full by the API. The dashboard masks them. See [Header masking](/reference/header-masking).
+Returns `{ "event": {...}, "replays": [...] }`. The event has `headers` (an object), `body` and `bodyEncoding` (`text` or `base64`) in addition to the fields above. `replays` lists this event's replay records. Sensitive headers are returned in full by the API. The dashboard masks them. See [Header masking](/reference/header-masking).
 
 ### `DELETE /api/inboxes/:id/events`
 
@@ -134,7 +134,7 @@ curl -X POST \
   -d '{"targetUrl":"https://example.com/webhook"}'
 ```
 
-The answer is a replay record: `id`, `eventId`, `targetUrl`, `status` (or `null`), `durationMs`, `responseSnippet` (first 2 KB) and `error` (or `null`). A target that fails or times out gives a record with `error` set, not an HTTP error. A blocked target gives `400 invalid_target`. Limit: 10 replays per minute per inbox.
+The answer is `{ "replay": {...} }`, a replay record with `id`, `eventId`, `targetUrl`, `status` (or `null`), `durationMs`, `responseSnippet` (first 2 KB), `error` (or `null`) and `createdAt`. A target that fails or times out gives a record with `error` set, not an HTTP error. A blocked target gives `400 invalid_target`. Limit: 10 replays per minute per inbox.
 
 ## Ingest
 

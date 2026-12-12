@@ -19,10 +19,10 @@ Events older than this many days are deleted by the daily cleanup. Lower values 
 
 ## `MAX_EVENTS_PER_INBOX`
 
-When an inbox holds more events than this, the daily cleanup deletes the oldest ones.
+The number of events each inbox keeps. The oldest ones are deleted as new ones arrive, in small batches, so an inbox can briefly hold up to 10% more. The daily cleanup trims it back to the exact number.
 
 <Warning>
   Raising this setting can push the total storage across all inboxes past the 5 GB the Free plan allows. Each event can hold up to 256 KB. At the maximum, 20 inboxes with 2000 events of 256 KB each could in theory need about 10 GB. Keep it low unless you need more.
 </Warning>
 
-Existing events are cleaned up on the next daily run, not immediately. To change a value, see [Deploy Weir](/guides/deploy).
+A lower value takes effect for each inbox when its next event arrives or at its next daily cleanup. To change a value, see [Deploy Weir](/guides/deploy).

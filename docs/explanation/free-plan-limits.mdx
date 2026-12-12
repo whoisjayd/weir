@@ -43,7 +43,7 @@ Webhooks sent while you are over the limit are lost. The sender sees an error an
 
 - **Static dashboard.** Serving it as assets keeps page loads off the request budget.
 - **One cleanup alarm a day.** Each alarm costs a write, so Weir does it once a day, not on a short timer.
-- **Rate limits per inbox.** One noisy sender cannot use the whole budget on its own inbox.
+- **Rate limits per inbox.** A noisy sender is slowed to 120 requests a minute. Rejected requests still count as Worker requests, so delete an inbox whose URL is being abused.
 - **A cap on stored body size.** A 256 KB cap keeps storage predictable against the 5 GB limit.
 
 If you outgrow the Free plan, Weir runs unchanged on a paid Workers plan with higher limits.

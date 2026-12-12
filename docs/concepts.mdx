@@ -31,9 +31,21 @@ Deleting an inbox is permanent. Weir closes its open connections and wipes its d
   <img src="/images/replay.png" alt="The Replay tab of an event, with a target URL field and a history of earlier replays." />
 </Frame>
 
-Replay sends a stored request to another URL. Weir uses the original method, body and headers, except `host`, `content-length`, `connection` and `cf-*`. It records the status code, how long it took, and the first 2 KB of the answer, or the error.
+Replay sends a stored request to another URL. Weir uses the original method, body and headers, except those that belong to the original connection, such as `host`, `content-length`, `connection`, `transfer-encoding`, `proxy-authorization` and `cf-*`. It records the status code, how long it took, and the first 2 KB of the answer, or the error.
 
 Replay only allows `http` and `https` URLs without embedded credentials. It blocks `localhost`, `.local` names, loopback and private IP addresses, and the address of your own Weir. It never follows redirects. A Worker cannot reach private networks, so to deliver to your laptop use the CLI. See [Forward to localhost](/guides/forward-to-localhost).
+
+## Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| `j` | Open the next, older event |
+| `k` | Open the previous, newer event |
+| `c` | Copy the selected event as cURL |
+| `r` | Go to Replay and focus the URL |
+| `/` | Focus the event filter |
+| `?` | Show the list of shortcuts |
+| `Esc` | Close a dialog or drawer |
 
 ## How signed inbox URLs work
 

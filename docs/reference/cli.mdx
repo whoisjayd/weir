@@ -19,6 +19,10 @@ npm install -g weir-cli
 | `weir tail <inbox>` | Prints events as they arrive. |
 | `weir forward <inbox> --to <url> [--preserve-path]` | Sends each new event to `<url>`, usually on `localhost`. |
 
+`<inbox>` can be left out when `.weir.json` names a default inbox.
+
+`weir events` also takes `--limit <n>` (1 to 200) and `--before <cursor>` to page through older events. When more events exist, it prints the next cursor.
+
 The token is never a command-line flag. Flags end up in shell history and process lists.
 
 ## Global flags

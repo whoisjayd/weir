@@ -36,7 +36,7 @@ You need Node.js 22 or newer and a running Weir instance.
     weir forward <INBOX_ID> --to http://localhost:3000/webhooks
     ```
 
-    Every request that reaches the inbox is sent to that address with its original method, headers and body.
+    Every request that reaches the inbox is sent to that address with its original method, headers and body. `host`, `content-length`, `connection`, `transfer-encoding` and `cf-*` headers are not copied.
   </Step>
 </Steps>
 

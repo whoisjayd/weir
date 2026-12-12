@@ -7,15 +7,15 @@ Some senders check the answer before they treat a delivery as successful. You ca
 
 ## Change it in the dashboard
 
-Open the inbox, then **Response**. Set:
+Open the inbox, choose **Settings** and find **Response to senders**. Set:
 
 - **Status**: any code from 200 to 599.
 - **Content type**: for example `application/json` or `text/plain`.
 - **Body**: up to 4 KB.
 
-Save. The change applies to the next request.
+Choose **Save response**. The change applies to the next request.
 
-Use **Reset to default** to go back to the standard acknowledgement: `200` with a small JSON body and an `x-weir-event-id` header.
+To go back to the standard acknowledgement, set the status to `200`, tick **Use Weir's default JSON acknowledgement as the body** and save. While that box is ticked, the body field is turned off.
 
 ## Change it with the API
 

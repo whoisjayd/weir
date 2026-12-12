@@ -7,6 +7,7 @@ description: Find your symptom and fix it.
 
 Open the build log in Cloudflare and look for the first error.
 
+- **`response missing default_environment.script`.** In **Workers & Pages**, delete the empty Worker with that name if one was left behind and try again, or [deploy by hand](/guides/deploy).
 - **Durable Object or migration error.** Do not add `migrations` to `wrangler.jsonc`. Weir uses `exports`. See [Deploy contract](/explanation/deploy-contract).
 - **Build failed only on a branch other than main.** Turn off non-production branch builds in your Worker's build settings.
 - **Still failing.** Deploy by hand instead. See [Deploy Weir](/guides/deploy).

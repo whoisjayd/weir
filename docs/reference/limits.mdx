@@ -17,7 +17,7 @@ description: Every limit in Weir and what happens when you reach it.
 | Custom response status | 200 to 599 | The change is rejected with `invalid_request`. |
 | Inbox name | 80 characters | A longer name is truncated to 80 characters. |
 | Page size | 50 default, 200 maximum | Larger values are lowered to 200. |
-| WebSocket sign-in window | 5 seconds | The connection closes with code 4401. |
+| WebSocket sign-in window | 5 seconds | Sign-in is refused and the connection closes with code 4401. The close can reach the client about 10 seconds later. |
 | Retention | 1 to 30 days, default 7 | Older events are deleted by the daily cleanup. |
 | Events per inbox | 50 to 2000, default 500 | When an inbox goes past the cap, the oldest events are deleted as new ones arrive. Deletes happen in small batches, so an inbox can briefly hold up to 10% more than the cap. |
 

@@ -42,7 +42,7 @@ Facts that are easy to get wrong:
 - [Architecture](https://useweir.cv/explanation/architecture): The Worker, the two Durable Objects and how a request moves through them.
 - [Security model](https://useweir.cv/explanation/security-model): What Weir protects against and what it does not.
 - [Free plan limits](https://useweir.cv/explanation/free-plan-limits): How Weir stays inside the Cloudflare Free plan.
-- [Deploy contract](https://useweir.cv/explanation/deploy-contract): Why the Deploy button works and what must not change.
+- [Deploy contract](https://useweir.cv/explanation/deploy-contract): How Weir is deployed and what must not change.
 
 ## Help
 
