@@ -10,7 +10,7 @@ Facts that are easy to get wrong:
 - Limits: 20 inboxes, 120 ingested requests per minute per inbox, 10 replays per minute per inbox, 256 KB stored per body (longer bodies are cut and marked `truncated`), custom response body up to 4 KB, retention 1 to 30 days (default 7), 50 to 2000 events per inbox (default 500).
 - Events list is `GET /api/inboxes/:id/events?limit=50&before=<cursor>`, newest first, and returns `{ "events": [...], "nextCursor": string | null }`. The page size maximum is 200. Times are milliseconds since the Unix epoch.
 - The Cloudflare Free plan limits reset at 00:00 UTC. When one is reached Weir answers `503` with code `quota`.
-- The CLI is `weir-cli` (Node.js 22 or newer): `weir login`, `weir inboxes`, `weir events <inbox>`, `weir tail <inbox>`, `weir forward <inbox> --to <url>`. Exit codes: 0 ok, 2 usage, 3 auth, 4 network, 5 not found, 6 rate limited, 130 interrupted.
+- The CLI is `weir-cli` (`npm install -g weir-cli`, Node.js 22 or newer), and its commands are `weir login`, `weir inboxes`, `weir events <inbox>`, `weir tail <inbox>`, `weir forward <inbox> --to <url>`. Exit codes: 0 ok, 2 usage, 3 auth, 4 network, 5 not found, 6 rate limited, 130 interrupted.
 - Replay only reaches public `http` and `https` URLs. Localhost, private ranges and the Weir itself are refused with `invalid_target`.
 
 ## Start here

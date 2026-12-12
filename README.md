@@ -193,13 +193,10 @@ The token is never a command-line flag, so it stays out of your shell history an
 
 <br>
 
-The CLI is not on npm yet. Build it from this repository:
+It needs Node.js 22 or newer:
 
 ```sh
-git clone https://github.com/whoisjayd/weir.git
-npm --prefix weir/cli ci
-npm --prefix weir/cli run build
-npm install -g ./weir/cli
+npm install -g weir-cli
 ```
 
 </details>
